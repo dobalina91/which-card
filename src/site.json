@@ -1,6 +1,6 @@
 {
   "payer": "b",
-  "builtOn": "2026-12-01",
+  "builtOn": "2026-12-04",
   "cfg": {
     "cards": {
       "red_b": {
@@ -22,8 +22,8 @@
         "suppCard": true
       },
       "hs_b": {
-        "status": "planned",
-        "issuedOn": "",
+        "status": "active",
+        "issuedOn": "2026-12-01",
         "funRegistered": false
       }
     },
