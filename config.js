@@ -1,7 +1,7 @@
 window.WC_EMBED = {
  "mode": "solo",
  "payer": "b",
- "builtOn": "2026-12-01",
+ "builtOn": "2026-12-04",
  "cfg": {
   "cards": {
    "red_b": {
@@ -23,8 +23,8 @@ window.WC_EMBED = {
     "suppCard": true
    },
    "hs_b": {
-    "status": "planned",
-    "issuedOn": "",
+    "status": "active",
+    "issuedOn": "2026-12-01",
     "funRegistered": false
    }
   },
