@@ -496,6 +496,8 @@
     redHot: { a: { cat: "home", since: "2026-10-12" }, b: { cat: "home", since: "2026-10-12" } },
     moneybackVip: { a: false, b: false },
     travelPlus: { promoEnd: "2026-12-31", monthTarget: 6000, extraCap: 500, monthMode: true },
+    // Hang Seng Winter Spending Rewards (see HS_WINTER): each card's registration day, "" when not registered.
+    hsWinter: { end: "2027-02-28", regOn: { hs_a: "2026-12-06", hs_b: "" } },
     welcome: {
       citi: { target: 4000, days: 30, reward: "25,000 Max Miles (MoneyHero)", activateBy: "2026-11-30" },
       // spend: "all" (eligible retail spending) or "dining" (the Dining Welcome Offer: HK$8,000 at restaurants,
@@ -637,6 +639,13 @@
   const DINING_HS = { target: 8000, days: 60, reward: "$1,200 +FUN Dollars", spend: "dining" };
   const diningWelcome = (catId) => { const c = CATS[catId]; return welcomeEligible(catId) && !!c.dining && !c.hotel && !c.online && c.group === "hk"; };
   const welcomeCounts = (w, catId) => (w.spend === "dining" ? diningWelcome(catId) : welcomeEligible(catId));
+  // Hang Seng Winter Spending Rewards (registered principal cards, until 28 Feb 2027): single bills of HK$500 or more
+  // count from the registration day. Each calendar month, HK$6,000 pays $100 +FUN Dollars and HK$12,000 $400;
+  // HK$6,000 of local dining or online in that month adds $200 (at most $600 a month); HK$60,000 over the whole period
+  // adds $800. The terms' exclusions were not checked: the welcome offers' ones are used (no top-ups, bills, rent or
+  // e-wallets), and restaurants inside hotels are not counted as dining, as for the Hang Seng's other dining rewards.
+  const HS_WINTER = { minTxn: 500, tiers: [[6000, 100], [12000, 400]], dinOn: [6000, 200], monthCap: 600, total: [60000, 800] };
+  const hswDinOn = (cat) => (!!cat.dining && !cat.hotel && cat.group === "hk") || !!cat.online;
   // The Travel+ a person pays with: their own once active, else the other one if it is in their phone wallet.
   function hsFor(payer, cfg, date) {
     const own = payer === "a" ? "hs_a" : "hs_b", other = payer === "a" ? "hs_b" : "hs_a";
@@ -799,9 +808,14 @@
     return out;
   }
   function newState() {
-    const red = {}, hsm = {}, rh = {}, wel = {}, tgm = {}, tgx = {};
+    const red = {}, hsm = {}, rh = {}, wel = {}, tgm = {}, tgx = {}, hsw = {};
     return {
-      red, hsm, rh, wel, tgm, tgx,
+      red, hsm, rh, wel, tgm, tgx, hsw,
+      // Hang Seng Winter Spending Rewards: a card's month (bills of HK$500+, and their local dining or online part) and total.
+      hsWinter: (card, m) => {
+        const a = hsw[card] || { months: {}, total: 0 }, u = a.months[m] || { spend: 0, dinOn: 0 };
+        return { spend: u.spend, dinOn: u.dinOn, total: a.total };
+      },
       rentN: 0, // rent payments to Rently so far
       spendKnown: true, // false on the partner's page, which has no spending
       redUse: (acct, m) => (red[acct] && red[acct][m]) || { online: 0, red8: 0 },
@@ -859,6 +873,14 @@
       const a = st.hsm[t.card] || (st.hsm[t.card] = {});
       const u = a[m] || (a[m] = { spend: 0, extra: 0, potential: 0 });
       if (welcomeEligible(t.category)) u.spend += amt;
+      const reg = cfg.hsWinter && cfg.hsWinter.regOn && cfg.hsWinter.regOn[t.card];
+      if (reg && t.date >= reg && t.date <= cfg.hsWinter.end && amt >= HS_WINTER.minTxn && welcomeEligible(t.category)) {
+        const w = st.hsw[t.card] || (st.hsw[t.card] = { months: {}, total: 0 });
+        const wu = w.months[m] || (w.months[m] = { spend: 0, dinOn: 0 });
+        wu.spend += amt;
+        w.total += amt;
+        if (hswDinOn(cat)) wu.dinOn += amt;
+      }
       const b = hsBonus(cat);
       if (b && cfg.cards[t.card] && cfg.cards[t.card].funRegistered) {
         u.potential += (b - 0.004) * amt;
@@ -1189,6 +1211,30 @@
         unlocks: "5% +FUN Dollars at restaurants and abroad (7% in Asia), up to " + hkd(cfg.travelPlus.extraCap) + " extra this month",
         collected: reached ? Math.min(u.extra, cfg.travelPlus.extraCap) : 0, collectedOf: cfg.travelPlus.extraCap,
         detail: reached ? "Reached: " + hkd(Math.min(u.extra, cfg.travelPlus.extraCap)) + " of " + hkd(cfg.travelPlus.extraCap) + " bonus this month" : hkd(target - u.spend) + " more this month unlocks the bonus",
+        state: reached ? "good" : "info" });
+    }
+    // Hang Seng Winter Spending Rewards: this month's tier (HK$6,000, then HK$12,000), with the local dining or online
+    // goal and the whole-period goal beside it.
+    const hw = cfg.hsWinter;
+    for (const id of ["hs_a", "hs_b"]) {
+      const reg = hw && hw.regOn && hw.regOn[id];
+      if (!reg || today < reg || today > hw.end || !cardActive(id, cfg, today)) continue;
+      const W = HS_WINTER, u = st.hsWinter(id, m);
+      const [t1, r1] = W.tiers[0], [t2, r2] = W.tiers[1];
+      const cap = u.spend >= t1 ? t2 : t1, reached = u.spend >= t2;
+      const dinOk = u.dinOn >= W.dinOn[0] && u.spend >= t1;
+      const earned = Math.min(W.monthCap, (reached ? r2 : (u.spend >= t1 ? r1 : 0)) + (dinOk ? W.dinOn[1] : 0));
+      const end = monthEnd < hw.end ? monthEnd : hw.end;
+      meters.push({ key: "hsw_" + id, kind: "threshold", card: id, title: "Winter promo", where: "in bills of " + hkd(W.minTxn) + "+",
+        used: u.spend, cap, left: Math.max(0, cap - u.spend), deadline: end, daysLeft: daysTo(end) + 1, reached, closed: false,
+        unlocks: reached ? "$" + r2 + " +FUN Dollars" : (u.spend >= t1 ? "$" + r2 + " +FUN Dollars instead of $" + r1 : "$" + r1 + " +FUN Dollars, $" + r2 + " at " + hkd(t2)),
+        collected: earned, collectedOf: W.monthCap,
+        subs: [
+          { label: "Local dining or online", used: u.dinOn, cap: W.dinOn[0], reward: "+$" + W.dinOn[1], done: dinOk },
+          { label: "Total until " + dayLabel(hw.end), used: u.total, cap: W.total[0], reward: "+$" + W.total[1], done: u.total >= W.total[0] },
+        ],
+        note: "Only single bills of " + hkd(W.minTxn) + " or more on this card count, from " + dayLabel(reg) + ". Each month starts again on the 1st.",
+        detail: earned ? "$" + earned + " +FUN Dollars earned this month" : hkd(t1 - u.spend) + " more this month for $" + r1,
         state: reached ? "good" : "info" });
     }
     for (const id of ["red_a", "red_b"]) {

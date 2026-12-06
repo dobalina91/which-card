@@ -258,6 +258,10 @@ a.btn { display: inline-block; text-decoration: none; }
 .m-nums { font: 12.5px/1.2 var(--f-data); font-variant-numeric: tabular-nums; color: var(--muted); }
 .bar { height: 8px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
 .bar > span { display: block; height: 100%; border-radius: 99px; background: var(--tone, var(--accent)); }
+.bar.thin { height: 5px; }
+.m-subw { display: grid; gap: 4px; }
+.m-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.m-sub .good { color: var(--good); }
 .m-detail { font-size: 13px; color: var(--muted); }
 .m-detail.good { color: var(--good); }
 .m-detail.warn { color: var(--warn); }
