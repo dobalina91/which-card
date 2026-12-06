@@ -648,6 +648,13 @@
     const stat = (v, k, cls) => '<div class="m-stat' + (cls ? " " + cls : "") + '"><b>' + esc(v) + "</b><span>" + esc(k) + "</span></div>";
     const cents = (x) => E.hkd(x, x > 0 && x < 100 ? 2 : 0);
     let a, b, foot;
+    // Smaller goals beside the main one (the Winter promo's dining or online part and its whole-period total).
+    const subs = (m.subs || []).map((x) => {
+      const sp = Math.max(0, Math.min(100, (x.used / x.cap) * 100));
+      return '<div class="m-subw"><div class="m-sub"><span>' + esc(x.label) + '</span><span class="m-nums' + (x.done ? " good" : "") + '">' +
+        esc(E.hkd(x.used) + " of " + E.hkd(x.cap) + " · " + x.reward + (x.done ? " earned" : "")) + "</span></div>" +
+        '<div class="bar thin ' + tone(m.card) + '" role="progressbar" aria-valuemin="0" aria-valuemax="' + x.cap + '" aria-valuenow="' + Math.round(x.used) + '" aria-label="' + esc(x.label) + '"><span style="width:' + sp.toFixed(1) + '%"></span></div></div>';
+    }).join("");
     if (m.kind === "threshold") {
       if (m.reached) a = stat("Reached", "spent " + E.hkd(m.used), "good");
       else if (m.closed) a = stat(E.hkd(m.left), "short when it closed", "bad");
@@ -655,7 +662,7 @@
       if (m.reached && m.collectedOf) b = stat(cents(m.collected), "collected of " + E.hkd(m.collectedOf), "good");
       else if (m.closed) b = stat(E.dayLabel(m.deadline), "closed");
       else b = stat(E.dayLabel(m.deadline), m.reached ? "deadline" : (m.daysLeft === 1 ? "last day" : m.daysLeft + " days left"));
-      foot = (m.reached ? "Unlocked: " : "Unlocks ") + m.unlocks + ".";
+      foot = (m.reached ? "Unlocked: " : "Unlocks ") + m.unlocks + "." + (m.note ? " " + m.note : "");
     } else {
       a = m.left > 0 ? stat(E.hkd(m.left), "left at " + E.pct(m.rate)) : stat("Cap reached", E.pct(m.after) + " from now on", "warn");
       b = stat(cents(m.collected), "collected at " + E.pct(m.rate), m.collected > 0 ? "good" : "");
@@ -664,7 +671,7 @@
     return '<div class="meter ' + esc(m.kind || "") + '"><div class="m-head"><span class="m-title">' + esc(m.title) + "</span>" + cardPill(m.card, shortWithHolder(m.card)) + "</div>" +
       '<div class="m-stats">' + a + b + "</div>" +
       '<div class="bar ' + tone(m.card) + '" role="progressbar" aria-valuemin="0" aria-valuemax="' + m.cap + '" aria-valuenow="' + Math.round(m.used) + '" aria-label="' + esc(m.title) + '"><span style="width:' + p.toFixed(1) + '%"></span></div>' +
-      '<div class="m-nums">' + esc(E.hkd(m.used)) + " of " + esc(E.hkd(m.cap)) + " spent</div>" +
+      '<div class="m-nums">' + esc(E.hkd(m.used)) + " of " + esc(E.hkd(m.cap)) + " spent</div>" + subs +
       '<div class="m-detail">' + esc(foot) + "</div></div>";
   }
   // Below the actions, one line per block, the details on tap: the Reds' caps, thresholds (Travel Guru, welcome
@@ -693,7 +700,7 @@
       const tg = m.key.startsWith("tg_");
       const title = tg ? m.title.replace(/^Travel Guru /, "") : m.title;
       const h = tg ? "<b>" + esc("Travel Guru" + (nameOf(m.key.slice(3)) ? " · " + nameOf(m.key.slice(3)) : "")) + "</b>" : pillOf(m.card);
-      const line = m.reached ? title + ": reached" : (m.closed ? title + ": closed, " + E.hkd(m.left) + " short" : title + ": " + E.hkd(m.left) + " to spend" + (tg ? " in shops abroad" : "") + " by " + E.dayLabel(m.deadline));
+      const line = m.reached ? title + ": reached" : (m.closed ? title + ": closed, " + E.hkd(m.left) + " short" : title + ": " + E.hkd(m.left) + " to spend" + (tg ? " in shops abroad" : (m.where ? " " + m.where : "")) + " by " + E.dayLabel(m.deadline));
       row("th_" + m.key, h, line, (m.reached ? "Unlocked: " : "Unlocks ") + m.unlocks + (tg ? ", on HSBC cards" : ""), meterHtml(m), m.reached ? "good" : (m.closed ? "bad" : (m.state === "warn" ? "warn" : "")));
     }
     for (const m of s.meters.filter((x) => x.key.startsWith("rh_"))) {

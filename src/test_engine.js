@@ -457,5 +457,32 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Bills label names IRD tax", E.CATS.bills.label, "Utilities, IRD tax or insurance");
 }
 
+// Hang Seng Winter Spending Rewards: bills of HK$500+ on the Travel+ from its registration day, per calendar month.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { cards: { hs_a: { status: "active", issuedOn: "2026-11-09", funRegistered: true } } });
+  const tx = [
+    T({ date: "2026-12-05", card: "hs_a", category: "retail", amount: 3000 }), // before registering
+    T({ date: "2026-12-07", card: "hs_a", category: "dining", amount: 2500 }),
+    T({ date: "2026-12-08", card: "hs_a", category: "online_hk", amount: 450 }), // under HK$500
+    T({ date: "2026-12-09", payer: "b", card: "hs_a", category: "retail", amount: 4000 }), // from the partner's phone wallet
+    T({ date: "2026-12-10", card: "hs_a", category: "octopus", amount: 1000 }), // a top-up
+    T({ date: "2026-12-11", card: "hs_a", category: "dining_hotel", amount: 800 }), // counts, but not as local dining
+  ];
+  const hsw = (today, c) => E.status(tx, c || cfg, today).meters.find((x) => x.key === "hsw_hs_a");
+  let w = hsw("2026-12-15");
+  check("Winter promo: only bills of HK$500+ since registering count", w.used, 7300);
+  check("Winter promo: first tier reached, next is HK$12,000", w.cap + " " + w.reached + " $" + w.collected, "12000 false $100");
+  check("Winter promo: local dining or online so far (no hotel restaurant)", w.subs[0].used, 2500);
+  check("Winter promo: the line says which bills count", w.where, "in bills of HK$500+");
+  tx.push(T({ date: "2026-12-20", card: "hs_a", category: "online_hk", amount: 5000 }));
+  w = hsw("2026-12-21");
+  check("Winter promo: HK$12,000 with HK$6,000 dining or online -> $600 this month", w.reached + " $" + w.collected + " " + w.subs[0].done, "true $600 true");
+  tx.push(T({ date: "2027-01-03", card: "hs_a", category: "retail", amount: 1000 }));
+  w = hsw("2027-01-05");
+  check("Winter promo: January starts again, the total carries on", w.used + " / " + w.subs[1].used + " / " + w.deadline, "1000 / 13300 / 2027-01-31");
+  check("Winter promo: no meter after 28 Feb", !!hsw("2027-03-01"), false);
+  check("Winter promo: no meter for an unregistered card", !!hsw("2026-12-15", E.deepMerge(cfg, { hsWinter: { regOn: { hs_a: "" } } })), false);
+}
+
 console.log("\n" + (n - fails) + "/" + n + " passed");
 process.exit(fails ? 1 : 0);
