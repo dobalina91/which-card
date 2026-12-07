@@ -75,6 +75,9 @@
     online_hk:     { label: "Online, Hong Kong site", group: "online", online: 1 },
     online_fx_hkd: { label: "Online, overseas site billing HKD", group: "online", online: 1, cbf: 1 },
     online_fx:     { label: "Online, foreign currency", group: "online", online: 1, fx: 1 },
+    // A restaurant or hotel paid on its own payment page (a deposit, a booking): online for the Red's 4% and the Winter
+    // promo, a hotel for the Citi's 2%, and no restaurant bonus on the Travel+ nor for its dining offer.
+    online_dining_hotel: { label: "Restaurant or hotel, paid online", group: "online", online: 1, hotel: 1 },
     // Paid through AlipayHK, WeChat Pay or PayMe (e.g. Pinduoduo via AlipayHK): the Red pays nothing, the Citi 1%.
     wallet_buy:    { label: "Paid through AlipayHK, WeChat Pay or PayMe", group: "online", wallet: 1 },
     // Taobao and Tmall through AlipayHK: an e-wallet payment too, and Taobao adds its own fee when a card pays
@@ -497,7 +500,7 @@
     moneybackVip: { a: false, b: false },
     travelPlus: { promoEnd: "2026-12-31", monthTarget: 6000, extraCap: 500, monthMode: true },
     // Hang Seng Winter Spending Rewards (see HS_WINTER): each card's registration day, "" when not registered.
-    hsWinter: { end: "2027-02-28", regOn: { hs_a: "2026-12-06", hs_b: "" } },
+    hsWinter: { end: "2027-02-28", regOn: { hs_a: "2026-12-06", hs_b: "2026-12-07" } },
     welcome: {
       citi: { target: 4000, days: 30, reward: "25,000 Max Miles (MoneyHero)", activateBy: "2026-11-30" },
       // spend: "all" (eligible retail spending) or "dining" (the Dining Welcome Offer: HK$8,000 at restaurants,
@@ -646,6 +649,44 @@
   // e-wallets), and restaurants inside hotels are not counted as dining, as for the Hang Seng's other dining rewards.
   const HS_WINTER = { minTxn: 500, tiers: [[6000, 100], [12000, 400]], dinOn: [6000, 200], monthCap: 600, total: [60000, 800] };
   const hswDinOn = (cat) => (!!cat.dining && !cat.hotel && cat.group === "hk") || !!cat.online;
+  // What one bill on a registered Travel+ adds to the Winter promo, in HK$. `exact` (the review of past spending) counts
+  // only the rewards the bill unlocks outright. The advice also gives a bill its share of a goal the month is on its
+  // way to, as if the month will get there: $100 spread over the first HK$6,000, $200 over the first HK$6,000 of local
+  // dining or online, $300 over the second HK$6,000 once the bill takes the month to HK$9,000, and $800 over HK$60,000
+  // once the bill takes the total to HK$45,000 (not on the partner's page, which can't see the total). A bill that
+  // unlocks a reward outright counts that whole reward when it is more than its share.
+  function hsWinterValue(cardId, catId, ctx) {
+    const hw = ctx.cfg.hsWinter, reg = hw && hw.regOn && hw.regOn[cardId];
+    const date = ctx.date, amt = ctx.amount > 0 ? Number(ctx.amount) : 0;
+    if (!reg || date < reg || date > hw.end || !welcomeEligible(catId)) return null;
+    const W = HS_WINTER, [t1, r1] = W.tiers[0], [t2, r2] = W.tiers[1], [d1, rd] = W.dinOn, [T, RT] = W.total;
+    if (!amt) return { value: 0, why: "Winter promo: a bill of " + hkd(W.minTxn) + " or more also counts (type the amount)" };
+    if (amt < W.minTxn) return { value: 0, why: "Winter promo: only bills of " + hkd(W.minTxn) + " or more count" };
+    const u = ctx.st.hsWinter(cardId, ym(date)), din = hswDinOn(CATS[catId]);
+    const s0 = u.spend, s1 = s0 + amt, e0 = u.dinOn, e1 = din ? e0 + amt : e0, T0 = u.total, T1 = T0 + amt;
+    const tier = (s) => (s >= t2 ? r2 : s >= t1 ? r1 : 0);
+    const dinR = (s, e) => (s >= t1 && e >= d1 ? rd : 0);
+    const share = (lo, hi, a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a)); // the part of [a, b) inside [lo, hi)
+    let vTier = tier(s1) - tier(s0), vDin = dinR(s1, e1) - dinR(s0, e0), vTot = (T1 >= T ? RT : 0) - (T0 >= T ? RT : 0);
+    if (!ctx.exact) {
+      let spread = share(0, t1, s0, s1) * r1 / t1;
+      if (s1 >= (t1 + t2) / 2) spread += share(t1, t2, s0, s1) * (r2 - r1) / (t2 - t1);
+      vTier = Math.max(vTier, spread);
+      if (din) vDin = Math.max(vDin, share(0, d1, e0, e1) * rd / d1);
+      if (ctx.st.spendKnown !== false && T1 >= T * 0.75) vTot = Math.max(vTot, share(0, T, T0, T1) * RT / T);
+    }
+    const value = vTier + vDin + vTot;
+    const month = s0 >= t2 && dinR(s0, e0) ? "this month's $" + W.monthCap + " already earned" :
+      "this card's month " + hkd(s0) + " → " + hkd(s1) + (din ? ", local dining or online " + hkd(e0) + " → " + hkd(e1) : "");
+    return { value, why: "Winter promo: " + (value >= 1 ? "about " + hkd(value) + " in +FUN Dollars (" + month + ")" : month) };
+  }
+  // The partner's page has no spending: the Winter months already maxed out are marked at build time (site.json).
+  function markWinterDone(st, done) {
+    for (const card of Object.keys(done || {})) for (const m of done[card] || []) {
+      const w = st.hsw[card] || (st.hsw[card] = { months: {}, total: 0 });
+      w.months[m] = { spend: HS_WINTER.tiers[1][0], dinOn: HS_WINTER.dinOn[0] };
+    }
+  }
   // The Travel+ a person pays with: their own once active, else the other one if it is in their phone wallet.
   function hsFor(payer, cfg, date) {
     const own = payer === "a" ? "hs_a" : "hs_b", other = payer === "a" ? "hs_b" : "hs_a";
@@ -741,6 +782,11 @@
           why.push("Register the card for +FUN Dollars to unlock " + pct(bonus));
         } else {
           why.push("Basic 0.4% +FUN Dollars");
+        }
+        const wv = hsWinterValue(cardId, catId, ctx);
+        if (wv) {
+          if (amt && wv.value) rebate += wv.value / amt;
+          why.push(wv.why);
         }
         fee = feeFor(0.01);
         break;
@@ -928,7 +974,9 @@
 
     const opts = candidates(payer, catId, cfg, date).map((id) => rateFor(id, catId, ctx));
     if (!opts.length) return null;
-    opts.sort((a, b) => (b.net - a.net) || ((PREF[a.id] || 9) - (PREF[b.id] || 9)));
+    // On a tie, the payer's own card first (two Travel+ cards: each one's caps and Winter months stay with its holder).
+    const own = (o) => (CARDS[o.id] && CARDS[o.id].holder === payer ? 0 : 1);
+    opts.sort((a, b) => (b.net - a.net) || ((PREF[a.id] || 9) - (PREF[b.id] || 9)) || (own(a) - own(b)));
     let pick = opts[0];
     let mode = "best";
     const notes = [];
@@ -1124,7 +1172,7 @@
       }
       if (cat && def && t.payer && ["easy", "red", "citi", "hs"].includes(def.kind)) {
         const rec = recommend({ payer: t.payer, date: t.date, catId: t.category, amount: t.amount, flags: t.flags || {} }, st, cfg);
-        const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false });
+        const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, exact: true });
         const amount = Number(t.amount) || 0;
         let loss = 0, flagged = false, best = t.card, why = "";
         if (rec && rec.pick.id !== t.card && rec.pick.id !== "cash") {
@@ -1318,7 +1366,7 @@
     PEOPLE, setPeople, cardName, PROGRAMS, programsAt, earnAt, HEYMAX, heymaxFor, pointsSummary, pointsAlerts, runLabel, runVerb, pointsToUse,
     flyAnywhere, rentCredits, TRAVEL_GURU,
     CARDS, CARD_ORDER, CATS, COUNTRIES, MERCHANTS, PROMOS, DEFAULT_CONFIG, DINING_HS, hsFor,
-    mergeConfig, deepMerge, matchMerchants, promosFor, rateFor, recommend, networkGap, defaultCard, audit, status, newState,
+    mergeConfig, deepMerge, matchMerchants, promosFor, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone,
     cardLabel, cardActive, usableBy, holds, welcomeWindows, abroadCat, norm, pct, hkd, addDays, ym, dayLabel, monthLabel,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

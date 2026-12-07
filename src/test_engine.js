@@ -105,7 +105,8 @@ check("December restaurant -> Hang Seng", r.pick.id, "hs_a");
 check("...at 5%", E.pct(r.pick.net), "5%");
 r = rec(hsOn, { date: "2026-12-05", catId: "grocery", amount: 300 }, citiDone);
 check("December Wellcome -> Hang Seng (builds HK$6,000)", r.pick.id, "hs_a");
-r = rec(hsOn, { date: "2027-01-10", catId: "dining", amount: 500 }, citiDone.concat([T({ date: "2026-12-20", card: "hs_a", category: "grocery", amount: 5200 })]));
+// Under HK$500, so the Winter promo (bills of HK$500+) stays out of it.
+r = rec(hsOn, { date: "2027-01-10", catId: "dining", amount: 400 }, citiDone.concat([T({ date: "2026-12-20", card: "hs_a", category: "grocery", amount: 5200 })]));
 check("January restaurant after promo -> Citi", r.pick.id, "citi");
 r = rec(hsOn, { payer: "b", date: "2026-12-05", catId: "dining", amount: 500 }, citiDone);
 check("B December restaurant -> Citi (no Hang Seng card)", r.pick.id, "citi");
@@ -115,7 +116,7 @@ r = rec(base, { catId: "abroad_asia7", amount: 1000 });
 check("Japan shop in October -> cash", r.pick.id, "cash");
 r = rec(base, { catId: "red8_abroad", amount: 500 });
 check("FamilyMart Japan -> Red 8% minus FX", r.pick.id + " " + E.pct(r.pick.net), "red_a 6.1%");
-r = rec(hsOn, { date: "2026-12-26", catId: "abroad_eea", amount: 1000 }, citiDone);
+r = rec(hsOn, { date: "2026-12-26", catId: "abroad_eea", amount: 400 }, citiDone); // under HK$500: no Winter promo
 check("France in December -> Hang Seng 5% minus FX", r.pick.id + " " + E.pct(r.pick.net), "hs_a 3.1%");
 r = rec(citiOn, { date: "2027-01-10", catId: "abroad_eea", amount: 1000 }, citiDone);
 check("France in January -> cash", r.pick.id, "cash");
@@ -482,6 +483,45 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Winter promo: January starts again, the total carries on", w.used + " / " + w.subs[1].used + " / " + w.deadline, "1000 / 13300 / 2027-01-31");
   check("Winter promo: no meter after 28 Feb", !!hsw("2027-03-01"), false);
   check("Winter promo: no meter for an unregistered card", !!hsw("2026-12-15", E.deepMerge(cfg, { hsWinter: { regOn: { hs_a: "" } } })), false);
+}
+
+// The Winter promo in the advice: a bill of HK$500+ on a registered Travel+ (20 Jan: the welcome window has closed).
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { cards: { hs_a: { status: "active", issuedOn: "2026-11-09", funRegistered: true } } });
+  const go = (txns, o) => E.recommend(Object.assign({ date: "2027-01-20", payer: "a", flags: {} }, o), E.audit(txns, cfg).state, cfg);
+  const hsWhy = (r, re) => r.opts.find((o) => o.id === "hs_a").why.some((w) => re.test(w));
+  let r = go([], { catId: "online_hk", amount: 1000 });
+  check("Winter: an online bill of HK$1,000 goes on the Travel+ (its share of $100 + $200)", r.pick.id + " " + hsWhy(r, /about HK\$50 /), "hs_a true");
+  r = go([], { catId: "online_hk", amount: 400 });
+  check("Winter: a bill under HK$500 stays on the Red", r.pick.id, "red_a");
+  const maxed = [T({ date: "2027-01-05", card: "hs_a", category: "online_hk", amount: 6000 }), T({ date: "2027-01-06", card: "hs_a", category: "retail", amount: 6000 })];
+  r = go(maxed, { catId: "online_hk", amount: 1000 });
+  check("Winter: once this month's $600 is earned, online goes back to the Red", r.pick.id + " " + hsWhy(r, /already earned/), "red_a true");
+  const near = [T({ date: "2027-01-05", card: "hs_a", category: "online_hk", amount: 2800 }), T({ date: "2027-01-06", card: "hs_a", category: "online_hk", amount: 2800 })];
+  r = go(near, { catId: "online_hk", amount: 600 });
+  check("Winter: the bill that unlocks $300 at once goes on the Travel+", r.pick.id + " " + hsWhy(r, /about HK\$300 /), "hs_a true");
+  const all = near.concat([T({ date: "2027-01-07", card: "hs_a", category: "online_hk", amount: 600 })]);
+  const au = E.audit(all, cfg).byId;
+  check("Winter: past bills count only the rewards they unlock", Math.round(au[all[0].id].earned) + " / " + Math.round(au[all[2].id].earned), "11 / 302");
+  // A restaurant's deposit paid on its own payment page.
+  const dep = [T({ date: "2026-12-07", payer: "b", card: "hs_a", category: "online_dining_hotel", amount: 12000 })];
+  const m = E.status(dep, cfg, "2026-12-08").meters.find((x) => x.key === "hsw_hs_a");
+  check("Restaurant paid online counts as online for the Winter promo", m.reached + " $" + m.collected + " " + m.subs[0].done, "true $600 true");
+  const R = (id) => E.rateFor(id, "online_dining_hotel", { payer: "a", date: "2026-12-07", amount: 1000, flags: {}, cfg, st: E.audit([], cfg).state });
+  check("Restaurant or hotel paid online: Citi 2%, Red 4%, no restaurant bonus on the Travel+", E.pct(R("citi").net) + " / " + E.pct(R("red_a").net) + " / " + R("hs_a").why.some((w) => /on restaurants/.test(w)), "2% / 4% / false");
+  // The partner's page has no spending: a month marked done in site.json adds nothing.
+  const cfg2 = E.deepMerge(cfg, { cards: { hs_b: { status: "active", issuedOn: "2026-12-01", funRegistered: true } } });
+  const st = E.audit([], cfg2).state;
+  st.spendKnown = false;
+  E.markWinterDone(st, { hs_b: ["2026-12"] });
+  const w = E.rateFor("hs_b", "online_hk", { payer: "b", date: "2026-12-15", amount: 1000, flags: {}, cfg: cfg2, st });
+  check("Partner page: a Winter month marked done adds nothing", w.why.some((x) => /already earned/.test(x)) + " " + E.pct(w.net), "true 0.4%");
+  // Abroad in December with both Travel+ cards at 5%: the payer's own card first.
+  const cfg3 = E.deepMerge(cfg2, { cards: { hs_a: { suppCard: true }, hs_b: { issuedOn: "2026-10-01" } },
+    welcome: { hs_a: { spend: "dining", target: 8000, days: 60, reward: "$1,200 +FUN Dollars" } } });
+  const months = [T({ date: "2026-12-05", card: "hs_a", category: "retail", amount: 6000 }), T({ date: "2026-12-05", payer: "b", card: "hs_b", category: "retail", amount: 6000 })];
+  const fr = E.recommend({ payer: "b", date: "2026-12-26", catId: "abroad_eea", amount: 400, flags: {} }, E.audit(months, cfg3).state, cfg3);
+  check("Tie between the two Travel+ cards -> the payer's own", fr.pick.id, "hs_b");
 }
 
 console.log("\n" + (n - fails) + "/" + n + " passed");

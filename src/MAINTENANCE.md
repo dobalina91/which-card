@@ -27,7 +27,7 @@ those extras.
 | `app.js`, `style.css`, `shell.html` | The page. `shell.html` holds the markup; the build fills it in. |
 | `test_engine.js` | Scenario tests for the rules: `node test_engine.js` must pass before any publish. |
 | `build.js` | Builds `dist/index.html` (main page) and the partner's site (`dist-site/`, or `SITE_OUT=<folder>`). |
-| `site.json` | The partner's card states (`cfg`), `builtOn` (date the rules were last checked), `welcomeDone`. |
+| `site.json` | The partner's card states (`cfg`), `builtOn` (date the rules were last checked), `welcomeDone`, `winterDone`. |
 | `snapshot.js` | `node snapshot.js <store export> > <scratch>/private.json` builds the partner page's extras from a small export of the store (`config/main`, the rent and `claimedMiles` transactions, the partner's `points`: see "Keeping the partner's page in step"). Keep both outside the repository. |
 | `seal.js`, `sealed.json` | `node seal.js <scratch>/private.json` writes `sealed.json`, only when the code or the extras changed. Delete `private.json` afterwards. |
 | `sw.js` | The partner page's offline service worker (its cache name changes with every build). |
@@ -59,8 +59,12 @@ The partner's page cannot read the store. When a card changes (approved, issued,
 - `cards.hs_a` and `welcome.hs_a` while the partner pays with that card from her phone wallet (`suppCard`), and its welcome offer is the dining one
 - `cards.citi` (`status`, `approvedOn`, `suppCard`)
 - `redHot.b`, `moneybackVip.b`, `travelPlus.promoEnd` when it differs from the engine's default
+- `hsWinter.regOn` (the Winter promo's registration days) when it differs from the engine's default
 
 `welcomeDone` lists welcome bonuses already reached (e.g. `["citi"]`), so the partner's page stops pushing them. Until then, having no spending, that page never counts a bonus as behind schedule (`spendKnown: false` in `app.js`): it pushes the card only when it is within 1.5 points of the best one.
+`winterDone` lists, per Travel+, the months whose Winter promo rewards are already maxed out (`{ "hs_b": ["2026-12"] }`):
+the page then stops giving bills of HK$500+ a share of that month's goals. Update it at each check and whenever a month
+reaches HK$12,000 with HK$6,000 of local dining or online on a card (the main page's Winter meter shows it).
 Set `builtOn` to the day of the check. Then refresh the sealed extras (names, Signal and HeyMax links, balances the
 partner may use: `points` docs whose `users` include `"b"`, and the confirmed Max Miles). `snapshot.js` needs only a
 small part of the store, so never export every transaction. In a scratch folder outside the repository, write
@@ -97,6 +101,8 @@ to the engine (the category carries the 1%). `AlipayHK*NUCC` is AlipayHK paying 
 (`wallet_buy`); `ALP*` or `Alipay*` lines from China are the card used in mainland Alipay, in yuan (`abroad_asia7`).
 Pending lines may already be in (note "Pending on …"): when the posted line arrives, update that expense (the HK$
 of a foreign-currency one was estimated) instead of adding a second one with the same card, date and merchant.
+A restaurant's or hotel's deposit or booking paid on its own payment page (a PayDollar link, say)
+goes under `online_dining_hotel`: online for the Red and the Winter promo, a hotel for the Citi.
 Only plane tickets are logged from the Which card tab,
 so Status can follow their FlyAnywhere claim.
 Travel sites (Trip.com, Expedia) ask whether the purchase is a flight: HeyMax pays much less on flights (`flightPer`
@@ -149,6 +155,11 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
     `travelGuruEnd` (31 Dec 2026). Members per person in `config/main.travelGuru`.
 14. **PayMe top-ups** (payme.hsbc.com.hk): free with an HSBC credit card, up to HK$5,000 a month; other cards pay
     PayMe 1.2%, up to HK$1,000 a month (`CATS.payme`). Like every top-up, they never count toward a welcome offer.
+15. **Hang Seng Winter Spending Rewards** (hangseng.com/cms/emkt/pmo/grp05/p52/eng/index.html, until 28 Feb 2027):
+    single bills of HK$500+ from each card's registration day (`hsWinter.regOn`); per calendar month HK$6,000 pays $100
+    and HK$12,000 $400, plus $200 for HK$6,000 of local dining or online (at most $600 a month); HK$60,000 over the
+    period pays $800 (`HS_WINTER`). The terms' PDF was not read yet: check its exclusions and that the Travel+ counts.
+    The advice gives each bill its share of the goals (`hsWinterValue`); remove the promo after 28 Feb.
 
 After the check, sync the partner's settings (above), set `builtOn`, test, build and publish both pages, even when no
 rule changed (the date on the partner's page shows the check happened).
