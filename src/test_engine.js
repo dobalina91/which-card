@@ -522,6 +522,21 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const months = [T({ date: "2026-12-05", card: "hs_a", category: "retail", amount: 6000 }), T({ date: "2026-12-05", payer: "b", card: "hs_b", category: "retail", amount: 6000 })];
   const fr = E.recommend({ payer: "b", date: "2026-12-26", catId: "abroad_eea", amount: 400, flags: {} }, E.audit(months, cfg3).state, cfg3);
   check("Tie between the two Travel+ cards -> the payer's own", fr.pick.id, "hs_b");
+  // Reviewing past bills in hindsight: no blame for a bonus earned anyway by the month's other bills.
+  const cfg4 = E.deepMerge(cfg2, { cards: { citi: { status: "active", approvedOn: "2026-10-26", suppCard: true } } });
+  const wk = [
+    T({ date: "2026-12-06", card: "red_a", category: "online_hk", amount: 8000 }), // a flight, before the Travel+ month was maxed
+    T({ date: "2026-12-06", payer: "b", card: "red_b", category: "online_hk", amount: 8800 }), // the other flight: B's Red is nearly at its cap
+    T({ date: "2026-12-07", payer: "b", card: "citi", category: "online_dining_hotel", amount: 9000 }),
+    T({ date: "2026-12-07", payer: "b", card: "hs_b", category: "online_dining_hotel", amount: 12000 }), // welcome and Winter month done
+    T({ date: "2026-12-07", payer: "b", card: "hs_a", category: "online_dining_hotel", amount: 12000 }),
+    T({ date: "2026-12-08", payer: "b", card: "easy_b", category: "payme", amount: 3000 }),
+  ];
+  const au2 = E.audit(wk, cfg4).byId;
+  check("Hindsight: the flight on the Red is not blamed for a Winter month maxed anyway", au2[wk[0].id].flagged, false);
+  check("Hindsight: the Citi part of a deposit is not blamed for a welcome bonus reached the same day", au2[wk[2].id].flagged, false);
+  check("Hindsight: the other flight and the Travel+ parts are not blamed either", au2[wk[1].id].flagged + " " + au2[wk[3].id].flagged + " " + au2[wk[4].id].flagged, "false false false");
+  check("A PayMe top-up on an HSBC card is not blamed (other cards pay PayMe's fee)", au2[wk[5].id].flagged, false);
 }
 
 console.log("\n" + (n - fails) + "/" + n + " passed");

@@ -662,13 +662,16 @@
     const W = HS_WINTER, [t1, r1] = W.tiers[0], [t2, r2] = W.tiers[1], [d1, rd] = W.dinOn, [T, RT] = W.total;
     if (!amt) return { value: 0, why: "Winter promo: a bill of " + hkd(W.minTxn) + " or more also counts (type the amount)" };
     if (amt < W.minTxn) return { value: 0, why: "Winter promo: only bills of " + hkd(W.minTxn) + " or more count" };
-    const u = ctx.st.hsWinter(cardId, ym(date)), din = hswDinOn(CATS[catId]);
-    const s0 = u.spend, s1 = s0 + amt, e0 = u.dinOn, e1 = din ? e0 + amt : e0, T0 = u.total, T1 = T0 + amt;
+    const din = hswDinOn(CATS[catId]);
+    // Reviewing a past bill: against how the card's month ended (without this bill when it is on this card).
+    const h = ctx.hind, own = h && h.card === cardId, u = (h ? h.st : ctx.st).hsWinter(cardId, ym(date));
+    const s0 = own ? u.spend - amt : u.spend, e0 = own && din ? u.dinOn - amt : u.dinOn, T0 = own ? u.total - amt : u.total;
+    const s1 = s0 + amt, e1 = din ? e0 + amt : e0, T1 = T0 + amt;
     const tier = (s) => (s >= t2 ? r2 : s >= t1 ? r1 : 0);
     const dinR = (s, e) => (s >= t1 && e >= d1 ? rd : 0);
     const share = (lo, hi, a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a)); // the part of [a, b) inside [lo, hi)
     let vTier = tier(s1) - tier(s0), vDin = dinR(s1, e1) - dinR(s0, e0), vTot = (T1 >= T ? RT : 0) - (T0 >= T ? RT : 0);
-    if (!ctx.exact) {
+    if (!ctx.exact && !h) {
       let spread = share(0, t1, s0, s1) * r1 / t1;
       if (s1 >= (t1 + t2) / 2) spread += share(t1, t2, s0, s1) * (r2 - r1) / (t2 - t1);
       vTier = Math.max(vTier, spread);
@@ -963,14 +966,14 @@
     const flags = q.flags || {};
     const windows = welcomeWindows(cfg);
     const openW = windows
-      .filter((w) => date >= w.start && date <= w.end && st.welcome(w.id) < w.target && usableBy(w.id, payer, cfg, date))
+      .filter((w) => date >= w.start && date <= w.end && (q.hind ? q.hind.st : st).welcome(w.id) < w.target && usableBy(w.id, payer, cfg, date))
       .sort((a, b) => (a.end < b.end ? -1 : 1));
     const hsCard = hsFor(payer, cfg, date);
     const monthMode = hsMonthMode(payer, date, cfg, openW);
     // A welcome window that pushes all spending to the Travel+ makes its HK$6,000 month likely, so it is taken as
     // reached. The dining offer pushes restaurants only: the month then counts as it stands.
     const assumeHs = monthMode || openW.some((w) => w.id === hsCard && w.spend !== "dining");
-    const ctx = { payer, date, amount, flags, cfg, st, assumeHs };
+    const ctx = { payer, date, amount, flags, cfg, st, assumeHs, hind: q.hind || null };
 
     const opts = candidates(payer, catId, cfg, date).map((id) => rateFor(id, catId, ctx));
     if (!opts.length) return null;
@@ -1135,7 +1138,12 @@
     const byId = {};
     const mileRate = Number(cfg.miles && cfg.miles.rate) || 0.12;
     let rentN = 0;
-    for (const t of sortTxns(txns || [])) {
+    const sorted = sortTxns(txns || []);
+    // How everything ended: a past bill is reviewed in hindsight for the bonuses that depend on the other bills (a welcome
+    // target reached anyway, a Winter month maxed out anyway), so it is never blamed for a bonus that was earned.
+    const fin = newState();
+    for (const t of sorted) applyTxn(fin, t, cfg, windows);
+    for (const t of sorted) {
       const cat = CATS[t.category];
       const def = CARDS[t.card];
       // What the purchase earned besides the card, in HK$. `earn` holds it per programme ({ heymax: 150,
@@ -1171,7 +1179,7 @@
         byId[t.id] = { earned: 0, rewards: 0, fees: 0, miles: milesBack, points, pointsBy, back: extra, net: 0, best: t.card, bestNet: 0, loss: 0, flagged: false, why: "", mode: "best" };
       }
       if (cat && def && t.payer && ["easy", "red", "citi", "hs"].includes(def.kind)) {
-        const rec = recommend({ payer: t.payer, date: t.date, catId: t.category, amount: t.amount, flags: t.flags || {} }, st, cfg);
+        const rec = recommend({ payer: t.payer, date: t.date, catId: t.category, amount: t.amount, flags: t.flags || {}, hind: { st: fin, card: t.card } }, st, cfg);
         const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, exact: true });
         const amount = Number(t.amount) || 0;
         let loss = 0, flagged = false, best = t.card, why = "";
