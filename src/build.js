@@ -31,7 +31,7 @@ fs.writeFileSync(here("dist/index.html"), main);
 const site = JSON.parse(read("site.json"));
 const sealed = fs.existsSync(here("sealed.json")) ? JSON.parse(read("sealed.json")) : null;
 if (sealed && !(sealed.v === 1 && sealed.salt && sealed.iv && sealed.ct && sealed.iter >= 100000)) throw new Error("sealed.json is not a sealed block");
-const embed = { mode: "solo", payer: site.payer === "a" ? "a" : "b", builtOn: site.builtOn, cfg: site.cfg, welcomeDone: site.welcomeDone || [], sealed };
+const embed = { mode: "solo", payer: site.payer === "a" ? "a" : "b", builtOn: site.builtOn, cfg: site.cfg, welcomeDone: site.welcomeDone || [], winterDone: site.winterDone || {}, sealed };
 const split = shell.indexOf('<div class="app">');
 const head = shell.slice(0, split).replace(/<style>[\s\S]*?<\/style>\n?/, '<link rel="stylesheet" href="app.css">\n');
 const scripts = shell.slice(shell.indexOf("<script>\n/*ENGINE*/"));

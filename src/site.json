@@ -1,6 +1,6 @@
 {
   "payer": "b",
-  "builtOn": "2026-12-04",
+  "builtOn": "2026-12-08",
   "cfg": {
     "cards": {
       "red_b": {
@@ -24,7 +24,9 @@
       "hs_b": {
         "status": "active",
         "issuedOn": "2026-12-01",
-        "funRegistered": false
+        "activatedOn": "2026-12-06",
+        "funRegistered": true,
+        "funRegisteredOn": "2026-12-07"
       }
     },
     "redHot": {
@@ -45,5 +47,16 @@
       }
     }
   },
-  "welcomeDone": ["citi"]
+  "welcomeDone": [
+    "citi",
+    "hs_b"
+  ],
+  "winterDone": {
+    "hs_a": [
+      "2026-12"
+    ],
+    "hs_b": [
+      "2026-12"
+    ]
+  }
 }
