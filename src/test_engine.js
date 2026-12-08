@@ -537,6 +537,12 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Hindsight: the Citi part of a deposit is not blamed for a welcome bonus reached the same day", au2[wk[2].id].flagged, false);
   check("Hindsight: the other flight and the Travel+ parts are not blamed either", au2[wk[1].id].flagged + " " + au2[wk[3].id].flagged + " " + au2[wk[4].id].flagged, "false false false");
   check("A PayMe top-up on an HSBC card is not blamed (other cards pay PayMe's fee)", au2[wk[5].id].flagged, false);
+  // The everyday card's exceptions keep a bonus push: restaurants to the Travel+ with the dining offer.
+  const cfg5 = E.deepMerge(cfg4, { welcome: { hs_a: { spend: "dining", target: 8000, days: 60, reward: "$1,200 +FUN Dollars" } }, cards: { hs_a: { suppCard: true } } });
+  const st5 = E.audit([], cfg5).state;
+  st5.spendKnown = false;
+  const dc = E.defaultCard("b", "2026-12-08", st5, cfg5);
+  check("Everyday card's exceptions: restaurants -> the Travel+ with the dining offer", (dc.exceptions.find((x) => x.key === "dining") || {}).card, "hs_a");
 }
 
 console.log("\n" + (n - fails) + "/" + n + " passed");

@@ -1099,7 +1099,8 @@
       if (!r || r.pick.id === d.id || r.pick.id === "cash") continue;
       const mine = r.opts.find((o) => o.id === d.id);
       // Same fare and (almost) the same rate: not worth switching cards.
-      if (mine && mine.fare === r.pick.fare && r.pick.net - mine.net < 0.002) continue;
+      // A bonus push (the dining offer, the Travel+ month) stays: its rate alone doesn't show what it is worth.
+      if (mine && mine.fare === r.pick.fare && r.pick.net - mine.net < 0.002 && r.mode === "best") continue;
       exceptions.push({ key: x.key, label: x.label, card: r.pick.id, net: r.pick.net, fare: r.pick.fare });
     }
     // The next change: the day after a welcome window or the Hang Seng promo ends, or a new Hang Seng month
