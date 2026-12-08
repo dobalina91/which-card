@@ -684,10 +684,13 @@
     return { value, why: "Winter promo: " + (value >= 1 ? "about " + hkd(value) + " in +FUN Dollars (" + month + ")" : month) };
   }
   // The partner's page has no spending: the Winter months already maxed out are marked at build time (site.json).
+  // Such a month had HK$12,000+ on the card, so its Travel+ month (HK$6,000 for the 5%) is reached too.
   function markWinterDone(st, done) {
     for (const card of Object.keys(done || {})) for (const m of done[card] || []) {
       const w = st.hsw[card] || (st.hsw[card] = { months: {}, total: 0 });
       w.months[m] = { spend: HS_WINTER.tiers[1][0], dinOn: HS_WINTER.dinOn[0] };
+      const h = st.hsm[card] || (st.hsm[card] = {}), cur = h[m] || { spend: 0, extra: 0 };
+      h[m] = { spend: Math.max(cur.spend, HS_WINTER.tiers[1][0]), extra: cur.extra };
     }
   }
   // The Travel+ a person pays with: their own once active, else the other one if it is in their phone wallet.

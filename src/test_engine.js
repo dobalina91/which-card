@@ -543,6 +543,10 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   st5.spendKnown = false;
   const dc = E.defaultCard("b", "2026-12-08", st5, cfg5);
   check("Everyday card's exceptions: restaurants -> the Travel+ with the dining offer", (dc.exceptions.find((x) => x.key === "dining") || {}).card, "hs_a");
+  st5.wel.hs_b = Number.MAX_SAFE_INTEGER; // her welcome bonus reached (welcomeDone)
+  E.markWinterDone(st5, { hs_a: ["2026-12"], hs_b: ["2026-12"] });
+  const abroad = E.recommend({ payer: "b", date: "2026-12-20", catId: "abroad_eea", amount: 400, flags: {} }, st5, cfg5);
+  check("Partner page: a maxed Winter month unlocks the Travel+ 5% abroad -> her own card", abroad.pick.id + " " + E.pct(abroad.pick.net), "hs_b 3.1%");
 }
 
 console.log("\n" + (n - fails) + "/" + n + " passed");
