@@ -28,7 +28,8 @@
   // Names come from the private settings (the store, or the solo page's sealed block); the public code has none.
   const nameOf = (p) => E.PEOPLE[p] || (S.priv.people && S.priv.people[p]) || "";
   // The solo page is one person's: card labels there carry no holder.
-  const cardLabel = (id) => (SOLO ? E.cardName(id) : E.cardLabel(id));
+  // The solo page names the holders once its sealed block is open (the public code has no names).
+  const cardLabel = (id) => (SOLO && !nameOf("a") ? E.cardName(id) : E.cardLabel(id));
   const shortWithHolder = (id) => { const c = E.CARDS[id] || {}; return shortCard(id) + (c.holder && c.kind !== "citi" && c.kind !== "debit" && nameOf(c.holder) ? " · " + nameOf(c.holder) : ""); };
   // Pictures of the physical cards, published next to the page; other cards get a drawn card.
   const CARD_IMG = {
@@ -333,7 +334,8 @@
     let holder = "";
     if (c.kind === "cash") holder = "local currency";
     else if (c.holder === payer) holder = SOLO ? "" : nameOf(payer);
-    else if (c.supp === payer) holder = SOLO || !nameOf(payer) ? "extra card" : nameOf(payer) + " · extra card";
+    // The holder's card in the payer's phone wallet: named after its holder, so the two Travel+ cards can't be mixed up.
+    else if (c.supp === payer) holder = nameOf(c.holder) ? nameOf(c.holder) + "'s card" : "extra card";
     else if (c.holder) holder = nameOf(c.holder);
     const m = /^(−?)HK\$(.*)$/.exec(big);
     const bigHtml = m ? esc(m[1]) + "<small>HK$</small>" + esc(m[2]) : esc(big);
@@ -1161,6 +1163,7 @@
     S.priv = { people: (data && data.people) || {}, ask: (data && data.ask) || {}, links: (data && data.links) || {},
       points: (data && data.points) || [], miles: (data && data.miles) || null };
     S.sealed = "open";
+    if (Object.keys(S.priv.people).length) E.setPeople(S.priv.people); // the advice's notes name the cards too
     soloHeader();
     refresh();
   }
