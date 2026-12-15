@@ -20,7 +20,7 @@ window.WC_EMBED = {
     "status": "active",
     "issuedOn": "2026-11-09",
     "funRegistered": true,
-    "suppCard": true
+    "suppCard": false
    },
    "hs_b": {
     "status": "active",
