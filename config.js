@@ -50,13 +50,10 @@ window.WC_EMBED = {
  },
  "welcomeDone": [
   "citi",
-  "hs_b"
+  "hs_a"
  ],
  "winterDone": {
   "hs_a": [
-   "2026-12"
-  ],
-  "hs_b": [
    "2026-12"
   ]
  },
