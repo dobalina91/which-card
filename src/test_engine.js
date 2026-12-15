@@ -549,5 +549,29 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Partner page: a maxed Winter month unlocks the Travel+ 5% abroad -> her own card", abroad.pick.id + " " + E.pct(abroad.pick.net), "hs_b 3.1%");
 }
 
+// B's Travel+ in A's phone wallet too (hs_b.suppCard): A's spending builds B's welcome bonus and her Travel+ month.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), {
+    cards: { citi: { status: "active", approvedOn: "2026-10-26", suppCard: true },
+      hs_a: { status: "active", issuedOn: "2026-11-09", funRegistered: true, suppCard: true },
+      hs_b: { status: "active", issuedOn: "2026-12-01", funRegistered: true } },
+    welcome: { hs_a: E.DINING_HS },
+  });
+  const both = E.deepMerge(cfg, { cards: { hs_b: { suppCard: true } } });
+  const d = "2026-12-16";
+  const past = [T({ date: "2026-11-01", card: "citi", category: "retail", amount: 4000 }), T({ date: "2026-12-05", card: "hs_a", category: "dining", amount: 8100 })];
+  check("Without the wallet flag A can't use Travel+ B", E.usableBy("hs_b", "a", cfg, d), false);
+  check("With the wallet flag A can use Travel+ B", E.usableBy("hs_b", "a", both, d), true);
+  check("A at a shop, Travel+ B not in his phone -> Citi", rec(cfg, { date: d, catId: "retail", amount: 300 }, past).pick.id, "citi");
+  const shop = rec(both, { date: d, catId: "retail", amount: 300 }, past);
+  check("A at a shop, Travel+ B in his phone -> her card, for her welcome bonus", shop.pick.id + " " + shop.mode, "hs_b welcome");
+  const dine = rec(both, { date: d, catId: "dining", amount: 400 }, past);
+  check("A at a restaurant -> Travel+ B too (her welcome bonus, 5% taken as reached on her card)", dine.pick.id + " " + E.pct(dine.pick.net), "hs_b 5%");
+  // The month taken as reached for B's card does not carry over to A's card, which has spent nothing this month.
+  const past2 = [T({ date: "2026-11-01", card: "citi", category: "retail", amount: 4000 }), T({ date: "2026-11-20", card: "hs_a", category: "dining", amount: 8100 })];
+  const bDine = rec(both, { payer: "b", date: d, catId: "dining", amount: 400 }, past2);
+  check("B at a restaurant: Travel+ A keeps its own month (0.4% under HK$6,000)", E.pct(bDine.opts.find((o) => o.id === "hs_a").net), "0.4%");
+}
+
 console.log("\n" + (n - fails) + "/" + n + " passed");
 process.exit(fails ? 1 : 0);

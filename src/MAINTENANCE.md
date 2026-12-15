@@ -129,7 +129,9 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
    HK$4,000 in 30 days) and its activation deadline (`DEFAULT_CONFIG.welcome.citi`).
 5. **Hang Seng Travel+** (hangseng.com): +FUN Dollars 5% at restaurants and abroad, 7% in the Asian destinations,
    after HK$6,000 a month, extra capped at HK$500 a month, promotion end date (`travelPlus.promoEnd`); welcome
-   HK$700 +FUN for HK$5,000 in 60 days.
+   HK$700 +FUN for HK$5,000 in 60 days. Each Travel+ can also sit in the other person's phone wallet
+   (`cards.hs_a.suppCard`, `cards.hs_b.suppCard`, ticked in Cards and settings): the advice then weighs both cards for
+   that payer, and a welcome window that pushes all spending takes the HK$6,000 month as reached for its own card only.
 6. **Hong Kong Tramways**: HK$2.30 with a Visa card, HK$3.30 otherwise (`CATS.tram`).
 7. **Taobao through AlipayHK**: Taobao's fee when a card pays (1.5%, 1.3% for Hang Seng cards), 1% from the
    AlipayHK balance (`CATS.taobao`). Pinduoduo through AlipayHK: no fee known (`wallet_buy`).
