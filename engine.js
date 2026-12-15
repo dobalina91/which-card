@@ -39,7 +39,7 @@
     red_b:    { bank: "HSBC", name: "Red", holder: "b", kind: "red", tone: "red", net: "mastercard" },
     citi:     { bank: "Citi", name: "Cash Back", holder: "a", supp: "b", kind: "citi", tone: "citi", net: "mastercard" },
     hs_a:     { bank: "Hang Seng", name: "Travel+", holder: "a", supp: "b", kind: "hs", tone: "hs", net: "visa" },
-    hs_b:     { bank: "Hang Seng", name: "Travel+", holder: "b", kind: "hs", tone: "hs", net: "visa" },
+    hs_b:     { bank: "Hang Seng", name: "Travel+", holder: "b", supp: "a", kind: "hs", tone: "hs", net: "visa" },
     citiplus: { bank: "Citi", name: "PLUS debit", holder: "a", kind: "debit", tone: "debit", net: "" },
     cash:     { bank: "", name: "Cash", holder: "", kind: "cash", tone: "cash" },
     fps:      { bank: "", name: "FPS transfer", holder: "", kind: "fps", tone: "cash" },
@@ -493,7 +493,8 @@
       red_b: { status: "active", since: "2026-10-12" },
       citi: { status: "pending", approvedOn: "", suppCard: false },
       hs_a: { status: "planned", issuedOn: "", funRegistered: false, suppCard: false },
-      hs_b: { status: "planned", issuedOn: "", funRegistered: false },
+      // suppCard: the other person pays with it too, from their phone wallet (hs_a in B's phone, hs_b in A's).
+      hs_b: { status: "planned", issuedOn: "", funRegistered: false, suppCard: false },
       citiplus: { status: "active" },
     },
     redHot: { a: { cat: "home", since: "2026-10-12" }, b: { cat: "home", since: "2026-10-12" } },
@@ -774,7 +775,7 @@
         const promo = !!c.funRegistered && date <= cfg.travelPlus.promoEnd;
         const mo = st.hsMonth(cardId, ym(date));
         if (bonus && promo) {
-          const qualified = ctx.assumeHs || mo.spend >= cfg.travelPlus.monthTarget;
+          const qualified = (ctx.assumeHs && (!ctx.hsAssumed || ctx.hsAssumed === cardId)) || mo.spend >= cfg.travelPlus.monthTarget;
           if (qualified) {
             const extraLeft = Math.max(0, cfg.travelPlus.extraCap - mo.extra);
             const extraRate = bonus - 0.004;
@@ -973,10 +974,13 @@
       .sort((a, b) => (a.end < b.end ? -1 : 1));
     const hsCard = hsFor(payer, cfg, date);
     const monthMode = hsMonthMode(payer, date, cfg, openW);
-    // A welcome window that pushes all spending to the Travel+ makes its HK$6,000 month likely, so it is taken as
-    // reached. The dining offer pushes restaurants only: the month then counts as it stands.
-    const assumeHs = monthMode || openW.some((w) => w.id === hsCard && w.spend !== "dining");
-    const ctx = { payer, date, amount, flags, cfg, st, assumeHs, hind: q.hind || null };
+    // A welcome window that pushes all spending to a Travel+ (the payer's own, or the other one in their phone wallet)
+    // makes that card's HK$6,000 month likely, so it is taken as reached, for that card only. The dining offer pushes
+    // restaurants only: the month then counts as it stands.
+    const pushW = openW.find((w) => CARDS[w.id] && CARDS[w.id].kind === "hs" && w.spend !== "dining");
+    const hsAssumed = monthMode ? hsCard : (pushW ? pushW.id : "");
+    const assumeHs = !!hsAssumed;
+    const ctx = { payer, date, amount, flags, cfg, st, assumeHs, hsAssumed, hind: q.hind || null };
 
     const opts = candidates(payer, catId, cfg, date).map((id) => rateFor(id, catId, ctx));
     if (!opts.length) return null;
@@ -1053,7 +1057,7 @@
     if (coming.length) notes.push("Once " + cardLabel(coming[0].id) + " is active it would earn " + pct(coming[0].net) + " here.");
 
     const alts = opts.filter((o) => o.id !== pick.id && o.id !== "cash").slice(0, 3);
-    return { pick, alts, opts, mode, notes, welcome: W, monthMode, assumeHs, amount, catId };
+    return { pick, alts, opts, mode, notes, welcome: W, monthMode, assumeHs, hsAssumed, amount, catId };
   }
 
   // Sites that charge a fee by card network: how much more the best Mastercard earns than the best Visa,
@@ -1184,7 +1188,7 @@
       }
       if (cat && def && t.payer && ["easy", "red", "citi", "hs"].includes(def.kind)) {
         const rec = recommend({ payer: t.payer, date: t.date, catId: t.category, amount: t.amount, flags: t.flags || {}, hind: { st: fin, card: t.card } }, st, cfg);
-        const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, exact: true });
+        const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, hsAssumed: rec ? rec.hsAssumed : "", exact: true });
         const amount = Number(t.amount) || 0;
         let loss = 0, flagged = false, best = t.card, why = "";
         if (rec && rec.pick.id !== t.card && rec.pick.id !== "cash") {
