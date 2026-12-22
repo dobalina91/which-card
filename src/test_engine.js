@@ -573,5 +573,65 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("B at a restaurant: Travel+ A keeps its own month (0.4% under HK$6,000)", E.pct(bDine.opts.find((o) => o.id === "hs_a").net), "0.4%");
 }
 
+// Hang Seng offers with a saving (`save` in PROMOS): the Travel+ is picked for the money off the bill.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { cards: { citi: { status: "active", approvedOn: "2026-10-26", suppCard: true }, hs_a: { status: "active", issuedOn: "2026-09-01", funRegistered: true }, hs_b: { status: "active", issuedOn: "2026-09-01", funRegistered: true } } });
+  const go = (o, c, txns) => E.recommend(Object.assign({ date: "2027-01-20", payer: "a", catId: "dining", amount: 0, flags: {} }, o), E.audit(txns || [], c || cfg).state, c || cfg);
+  const line = (r) => r.pick.id + " " + r.mode + " " + (r.pick.offer ? "HK$" + r.pick.offer.off : "no offer");
+  check("Offer: HK$400 at Takano Ramen -> Travel+, HK$35 off (Citi 2% without it)", line(go({ place: "Takano Ramen", amount: 400 })) + ", else " + go({ place: "Takano Ramen", amount: 400 }).plain.id, "hs_a offer HK$35, else citi");
+  check("Offer: HK$250 there is under its minimum -> Citi", line(go({ place: "Takano Ramen", amount: 250 })), "citi best no offer");
+  check("Offer: no amount typed -> Travel+, from HK$550 at Dab-Pa", line(go({ place: "Dab-Pa" })) + " from " + go({ place: "Dab-Pa" }).pick.offer.min, "hs_a offer HK$65 from 550");
+  check("Offer: over after its last day", line(go({ place: "Takano Ramen", amount: 400, date: "2027-05-01" })), "citi best no offer");
+  check("Offer: B pays with her own plastic card", line(go({ payer: "b", place: "Takano Ramen", amount: 400 })), "hs_b offer HK$35");
+  const phone = E.deepMerge(cfg, { cards: { hs_a: { suppCard: true }, hs_b: { status: "planned", issuedOn: "" } } });
+  check("Offer: the plastic card can't be in the other person's phone", line(go({ payer: "b", place: "Takano Ramen", amount: 400 }, phone)), "citi best no offer");
+  check("Offer: two for one at the Conrad's lunch buffet -> Travel+", line(go({ place: "Garden Café (Conrad)", catId: "dining_hotel" })), "hs_a offer HK$0");
+  check("Offer: typing Conrad finds the buffet", E.matchMerchants("conrad", [])[0].name, "Garden Café (Conrad)");
+  const trip = (amount, date) => line(go({ place: "Trip.com", catId: "online_hk", amount, date }));
+  check("Offer: Trip.com HK$3,000 -> Travel+ with the code, HK$9,000 -> the Red's 4%", trip(3000, "2026-12-03") + " / " + trip(9000, "2026-12-03"), "hs_a offer HK$180 / red_a best no offer");
+  check("Offer: Trip.com's code is over on 6 January", E.offerOn("Trip.com", "hs_a", "a", "2027-01-06", 3000), null);
+  check("Offer: the set menu is named", E.promosFor("Azure 80", "hs_a")[0].text.includes("set menu: 40% off for 1"), true);
+  check("Offer: nothing at other places", line(go({ place: "Sofi & Pasta", amount: 400 })), "citi best no offer");
+  const paid = [T({ date: "2027-01-20", card: "hs_a", category: "dining", amount: 400, merchant: "Takano Ramen" }), T({ date: "2027-01-20", card: "hs_a", category: "dining", amount: 400, merchant: "Sofi & Pasta" })];
+  const au = E.audit(paid, cfg).byId;
+  check("Offer: a bill paid with the offer's card is no mistake", au[paid[0].id].flagged + " " + au[paid[1].id].flagged, "false true");
+  const ids = new Set(E.PROMOS.map((p) => p.id).filter(Boolean));
+  const used = new Set(E.MERCHANTS.map((m) => m.o).filter(Boolean));
+  check("Offers: every place has its offer, every offer has places", E.MERCHANTS.filter((m) => m.o && !ids.has(m.o)).length + " " + [...ids].filter((x) => !used.has(x)).length, "0 0");
+  const list = (p, d, c) => E.offerList(p, d, c || cfg).map((g) => g.names.length).join(" ");
+  check("Offers list: hotels, then the three steps, then Trip.com until 5 January", list("b", "2026-12-22") + " | " + list("b", "2027-01-06") + " | " + list("b", "2027-03-01"), "7 5 8 12 1 | 7 5 8 12 | 5 8 12");
+  check("Offers list: nothing without a Travel+", E.offerList("a", "2027-01-06", E.mergeConfig(null)).length, 0);
+}
+
+// Winter promo with two Travel+ cards: the lead card first, a hint when no amount is typed, the bank's own total.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { cards: { citi: { status: "active", approvedOn: "2026-10-26", suppCard: true }, hs_a: { status: "active", issuedOn: "2026-09-01", funRegistered: true }, hs_b: { status: "active", issuedOn: "2026-09-01", funRegistered: true } } });
+  const go = (o, c, st) => E.recommend(Object.assign({ date: "2027-01-20", payer: "b", catId: "dining", amount: 600, flags: {} }, o), st || E.audit([], c || cfg).state, c || cfg);
+  const say = (r) => r.pick.id + (r.lead ? ", better " + r.lead : "");
+  check("Winter: B's own Travel+, but A's comes first when A can pay", say(go({})), "hs_b, better hs_a");
+  check("Winter: A's Travel+ also in B's phone -> picked", say(go({}, E.deepMerge(cfg, { cards: { hs_a: { suppCard: true } } }))), "hs_a");
+  check("Winter: A pays with the lead card", say(go({ payer: "a" })), "hs_a");
+  check("Winter: nothing about the lead card under HK$500", say(go({ amount: 400 })), "citi");
+  const done = E.audit([], cfg).state;
+  E.markWinterDone(done, { hs_a: ["2027-01"] });
+  check("Winter: once A's month is complete, B's card stands alone", say(go({}, cfg, done)), "hs_b");
+  const none = go({ amount: 0 });
+  check("Winter: no amount -> Citi, with the Travel+ named from HK$500", none.pick.id + ", big " + none.big.id + " " + Math.round(none.big.back) + ", better " + none.big.lead, "citi, big hs_b 27, better hs_a");
+  check("Winter: no such hint after the promo", go({ amount: 0, date: "2027-03-02" }).big, null);
+  const bb = (p, d, st) => { const b = E.bigBills(p, d, st || E.audit([], cfg).state, cfg); return b ? b.id + (b.lead ? ", better " + b.lead : "") : "none"; };
+  check("Winter: first-screen line for bills of HK$500+", bb("a", "2027-01-20") + " | " + bb("b", "2027-01-20") + " | " + bb("b", "2027-03-02"), "hs_a | hs_b, better hs_a | none");
+  // The bank's total on a day replaces a lower one here, and later bills add to it.
+  const bank = E.deepMerge(cfg, { hsWinter: { bank: { hs_a: { on: "2026-12-19", total: 30000 } } } });
+  const tx = [T({ date: "2026-12-07", card: "hs_a", category: "online_hk", amount: 12000 }), T({ date: "2027-01-06", card: "hs_a", category: "dining", amount: 1000 })];
+  const total = (txns, c, d) => E.status(txns, c, d || "2027-01-10").meters.find((x) => x.key === "hsw_hs_a").subs[1].used;
+  check("Winter: the bank's total counts, plus the bills after it", total(tx, bank) + " / " + total(tx, cfg) + " / " + total([], bank), "31000 / 13000 / 30000");
+  check("Winter: a higher total here stays", total(tx.concat([T({ date: "2026-12-12", card: "hs_a", category: "retail", amount: 40000 })]), bank), 53000);
+  // The partner's page: a month marked done has passed HK$6,000, so shops go back to the best card.
+  const st = E.audit([], cfg).state;
+  st.spendKnown = false;
+  E.markWinterDone(st, { hs_b: ["2026-12"] });
+  check("Partner page: in a month marked done, shops go to the Citi", E.recommend({ payer: "b", date: "2026-12-15", catId: "retail", amount: 200, flags: {} }, st, cfg).pick.id, "citi");
+}
+
 console.log("\n" + (n - fails) + "/" + n + " passed");
 process.exit(fails ? 1 : 0);

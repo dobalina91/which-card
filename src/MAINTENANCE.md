@@ -64,7 +64,9 @@ The partner's page cannot read the store. When a card changes (approved, issued,
 `welcomeDone` lists welcome bonuses already reached (e.g. `["citi"]`), so the partner's page stops pushing them. Until then, having no spending, that page never counts a bonus as behind schedule (`spendKnown: false` in `app.js`): it pushes the card only when it is within 1.5 points of the best one.
 `winterDone` lists, per Travel+, the months whose Winter promo rewards are already maxed out (`{ "hs_b": ["2026-12"] }`):
 the page then stops giving bills of HK$500+ a share of that month's goals. Update it at each check and whenever a month
-reaches HK$12,000 with HK$6,000 of local dining or online on a card (the main page's Winter meter shows it).
+reaches HK$12,000 with HK$6,000 of local dining or online on a card (the main page's Winter meter shows it). It also
+stops the page from asking for the lead Travel+ (`hsWinter.lead`) that month.
+`hsWinter.bank` is an amount: it stays in the store, never in `site.json`.
 Set `builtOn` to the day of the check. Then refresh the sealed extras (names, Signal and HeyMax links, balances the
 partner may use: `points` docs whose `users` include `"b"`, and the confirmed Max Miles). `snapshot.js` needs only a
 small part of the store, so never export every transaction. In a scratch folder outside the repository, write
@@ -129,7 +131,8 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
    HK$4,000 in 30 days) and its activation deadline (`DEFAULT_CONFIG.welcome.citi`).
 5. **Hang Seng Travel+** (hangseng.com): +FUN Dollars 5% at restaurants and abroad, 7% in the Asian destinations,
    after HK$6,000 a month, extra capped at HK$500 a month, promotion end date (`travelPlus.promoEnd`); welcome
-   HK$700 +FUN for HK$5,000 in 60 days. Each Travel+ can also sit in the other person's phone wallet
+   HK$700 +FUN for HK$5,000 in 60 days. On 22 Dec 2026 the card's page still ended the 5% on 31 Dec 2026, with no word
+   on 2027. Each Travel+ can also sit in the other person's phone wallet
    (`cards.hs_a.suppCard`, `cards.hs_b.suppCard`, ticked in Cards and settings): the advice then weighs both cards for
    that payer, and a welcome window that pushes all spending takes the HK$6,000 month as reached for its own card only.
 6. **Hong Kong Tramways**: HK$2.30 with a Visa card, HK$3.30 otherwise (`CATS.tram`).
@@ -139,7 +142,14 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
    Which card answer for rent is FPS to Rently, valued with these miles.
 9. **HeyMax**: value of a Max Mile in FlyAnywhere (`miles.rate`; whole tickets only, claim within 31 days), Visa-only
    offers, and the shopping rates in `HEYMAX` when heymax.ai shows them (they were read from the app).
-10. **Offers** in `PROMOS`: remove the ones past their `until` date, update dates that were extended.
+10. **Offers** in `PROMOS`: remove the ones past their `until` date, update dates that were extended. An offer with
+    `save` (money off the bill) picks its card at the places that carry its `id` (`o` in `MERCHANTS`); `plastic` ones
+    need the card itself; `title` lists it under "Hang Seng offers to use". Read on 22 Dec 2026: Taste Gourmet Group
+    (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html, until 30 Apr 2027), Trip.com codes
+    (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html, until 5 Jan), two for one at hotels and WeChat Pay HK (Hang Seng
+    app, until 28 Feb). The hotel and WeChat Pay HK offers were read from the app's summary, not from their full terms.
+    Left out on purpose: the insurance and bill payment rewards ($50 from HK$10,000 of premiums), spending instalments
+    (a monthly fee).
 11. **Flight agencies that charge by card network** (Mytrip, Gotogate, BudgetAir, Flightnetwork, eDreams, Opodo,
     GO Voyages: `netFees` in `MERCHANTS`). Their fees show only at checkout, so the page asks for them; keep the list
     current and add any other site known to charge Mastercard and Visa differently.
@@ -160,8 +170,11 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
 15. **Hang Seng Winter Spending Rewards** (hangseng.com/cms/emkt/pmo/grp05/p52/eng/index.html, until 28 Feb 2027):
     single bills of HK$500+ from each card's registration day (`hsWinter.regOn`); per calendar month HK$6,000 pays $100
     and HK$12,000 $400, plus $200 for HK$6,000 of local dining or online (at most $600 a month); HK$60,000 over the
-    period pays $800 (`HS_WINTER`). The terms' PDF was not read yet: check its exclusions and that the Travel+ counts.
-    The advice gives each bill its share of the goals (`hsWinterValue`); remove the promo after 28 Feb.
+    period pays $800 (`HS_WINTER`). Terms read on 13 Dec 2026: hotels count, restaurants inside hotels are not local
+    dining, split transactions are excluded, rewards arrive by the end of May 2027. The advice gives each bill its share
+    of the goals (`hsWinterValue`), fills the `lead` card's month first, and names the Travel+ for bills of HK$500+ when
+    no amount is typed. `config/main.hsWinter.bank` holds the total read in the Hang Seng app
+    (`{ hs_a: { on, total } }`): update it from a screenshot of the promo's page. Remove the promo after 28 Feb.
 
 After the check, sync the partner's settings (above), set `builtOn`, test, build and publish both pages, even when no
 rule changed (the date on the partner's page shows the check happened).

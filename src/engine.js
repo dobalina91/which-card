@@ -184,6 +184,40 @@
     { n: "Pacific Coffee", a: ["pacific coffee"], c: "dining" },
     { n: "Café de Coral", a: ["cafe de coral", "大家樂"], c: "dining" },
     { n: "Maxim's", a: ["maxims", "maxim", "美心"], c: "dining" },
+    // Places where a Hang Seng card takes money off the bill: `o` is the offer's id in PROMOS, `set` the bank's set menu
+    // there (from 20% off). Remove an offer's places with it, except the ones worth keeping for their category.
+    { n: "Garden Café (Conrad)", a: ["garden cafe", "conrad garden cafe", "conrad"], c: "dining_hotel", o: "b1g1_garden" },
+    { n: "Brasserie on the Eighth (Conrad)", a: ["brasserie on the eighth", "brasserie on the 8th", "vive le brunch"], c: "dining_hotel", o: "b1g1_brasserie" },
+    { n: "Conrad Cake Shop", a: ["conrad cake shop"], c: "dining_hotel", o: "b1g1_cakes" },
+    { n: "Lighthouse Café (Fullerton Ocean Park)", a: ["lighthouse cafe", "fullerton ocean park", "fullerton"], c: "dining_hotel", o: "b1g1_lighthouse" },
+    { n: "Café Lagoon (Gold Coast Hotel)", a: ["cafe lagoon", "gold coast hotel", "gold coast"], c: "dining_hotel", o: "b1g1_lagoon" },
+    { n: "Pierside Bar & Restaurant (Royal Pacific)", a: ["pierside", "pierside bar & restaurant", "royal pacific"], c: "dining_hotel", o: "b1g1_pierside" },
+    { n: "Pacific Room (Royal Pacific)", a: ["pacific room"], c: "dining_hotel", o: "b1g1_pacific" },
+    { n: "Azure 80", a: ["azure 80", "azure80"], c: "dining", o: "tgg80", set: "40% off for 1" },
+    { n: "Moments Together", a: ["moments together"], c: "dining", o: "tgg80", set: "40% off for 1" },
+    { n: "Nabe Urawa", a: ["nabe urawa"], c: "dining", o: "tgg80", set: "20% off the Kyushu Wagyu hotpot set" },
+    { n: "San-Kinn Taiwanese Hot Pot", a: ["san-kinn", "san kinn", "sankinn"], c: "dining", o: "tgg80", set: "24% off the A5 Wagyu lunch set" },
+    { n: "Yakiniku Guu", a: ["yakiniku guu", "guu"], c: "dining", o: "tgg80" },
+    { n: "QUE (restaurant)", a: ["que"], c: "dining", o: "tgg65", set: "23% off for 2" },
+    { n: "Parkview (restaurant)", a: ["parkview"], c: "dining", o: "tgg65" },
+    { n: "Canton House", a: ["canton house"], c: "dining", o: "tgg65" },
+    { n: "Kru Thai", a: ["kru thai"], c: "dining", o: "tgg65" },
+    { n: "Golden Dragon", a: ["golden dragon"], c: "dining", o: "tgg65", set: "22% off for 1" },
+    { n: "Dab-Pa", a: ["dab-pa", "dab pa", "dabpa"], c: "dining", o: "tgg65", set: "21% off for 4, Monday to Friday" },
+    { n: "Izakaya Hirokoji", a: ["izakaya hirokoji", "hirokoji"], c: "dining", o: "tgg65", set: "32% off for 1, Monday to Friday" },
+    { n: "Social (restaurant)", a: ["social"], c: "dining", o: "tgg65" },
+    { n: "La'taste Vietnamese", a: ["la'taste", "lataste", "la taste"], c: "dining", o: "tgg35" },
+    { n: "Rakuraku Ramen", a: ["rakuraku ramen", "rakuraku"], c: "dining", o: "tgg35" },
+    { n: "Takano Ramen", a: ["takano ramen", "takano"], c: "dining", o: "tgg35", set: "22% off for 1, Monday to Friday" },
+    { n: "Match2 Taiwanese Kitchen", a: ["match2", "match 2"], c: "dining", o: "tgg35", set: "22% off for 2, Monday to Friday" },
+    { n: "Taipei Canteen", a: ["taipei canteen"], c: "dining", o: "tgg35" },
+    { n: "Taipei Rendezvous", a: ["taipei rendezvous"], c: "dining", o: "tgg35" },
+    { n: "Tsukanto", a: ["tsukanto"], c: "dining", o: "tgg35" },
+    { n: "Dzo Dzo", a: ["dzo dzo", "dzodzo"], c: "dining", o: "tgg35" },
+    { n: "Khao San (restaurant)", a: ["khao san", "khaosan"], c: "dining", o: "tgg35" },
+    { n: "366 Roku Roku Pan", a: ["366 roku roku pan", "roku roku pan", "366"], c: "dining", o: "tgg35" },
+    { n: "Kumo Soba", a: ["kumo soba", "kumo"], c: "dining", o: "tgg35" },
+    { n: "Truffle Donut", a: ["truffle donut"], c: "dining", o: "tgg35" },
     { n: "Taxi", a: ["taxi", "的士"], c: "taxi" },
     { n: "Hong Kong Tramways", a: ["tram", "trams", "tramway", "tramways", "ding ding", "dingding", "電車", "叮叮"], c: "tram" },
     { n: "Prizemart", a: ["prizemart", "prize mart", "kpay prizemart"], c: "grocery" },
@@ -195,7 +229,7 @@
     { n: "Klook", a: ["klook"], c: "online_hk" },
     // Visa and extension-of-stay fees paid online: an online payment, so the Red's 4%.
     { n: "Immigration Department", a: ["immigration department", "immigration", "immd", "入境事務處", "入境處"], c: "online_hk" },
-    { n: "Trip.com", a: ["trip.com", "tripcom", "攜程"], c: "online_hk" },
+    { n: "Trip.com", a: ["trip.com", "tripcom", "攜程"], c: "online_hk", o: "trip180" },
     { n: "Cathay Pacific", a: ["cathay pacific", "cathay", "國泰"], c: "online_hk", f: { flight: 1 } },
     { n: "HK Express", a: ["hk express", "hkexpress", "香港快運"], c: "online_hk", f: { flight: 1 } },
     { n: "HKTaxi app", a: ["hktaxi"], c: "online_hk" },
@@ -470,8 +504,27 @@
     return out;
   }
 
-  /* ---------- promotions (checked October 2026) ---------- */
+  /* ---------- promotions (checked December 2026) ---------- */
+  // An offer applies to the places that carry its `id` (`o` in MERCHANTS) or whose name contains one of `m`.
+  // `save` is what the card takes off the bill: steps of [smallest bill, HK$ off], or 0.5 for two for one. The advice
+  // then weighs that saving, so the card is picked for it (offerOn). `plastic`: only the card itself gets it, not a phone.
+  // `title` lists the offer and its places on the first screen (offerList).
+  const TWO_FOR_ONE = "Buy 1 get 1 free at hotels", BOOK = " Book from the offer's page in the Hang Seng app and pay with the Travel+.";
+  const tgg = (min, off) => ({ id: "tgg" + off, card: "hs", plastic: 1, save: [[min, off]], title: hkd(off) + " off from " + hkd(min) + ", plastic card only",
+    text: hkd(off) + " off a bill of " + hkd(min) + " or more, any day. Pay the whole bill with the plastic Travel+: Google Pay and Apple Pay don't count. The monthly quota is limited, so ask before ordering.", until: "2027-04-30" });
   const PROMOS = [
+    { id: "b1g1_garden", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the lunch buffet." + BOOK, until: "2027-02-28" },
+    { id: "b1g1_brasserie", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the weekend brunch (Vive le Brunch)." + BOOK, until: "2027-02-28" },
+    { id: "b1g1_cakes", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on pastries, with the Travel+.", until: "2027-02-28" },
+    { id: "b1g1_lighthouse", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the weekend, public holiday and festive buffets, lunch and dinner, with a glass of sparkling tea or house wine." + BOOK, until: "2027-02-28" },
+    { id: "b1g1_lagoon", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the lunch and dinner buffets on weekends, public holidays and festive days." + BOOK, until: "2027-02-28" },
+    { id: "b1g1_pierside", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the semi-buffet lunch and dinner, and at happy hour on house wine and a selected drink." + BOOK, until: "2027-02-28" },
+    { id: "b1g1_pacific", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the Winter Celebration dinner buffet." + BOOK, until: "2027-02-28" },
+    // Taste Gourmet Group (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html).
+    tgg(800, 80), tgg(550, 65), tgg(300, 35),
+    // Trip.com codes (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html).
+    { id: "trip180", card: "hs", save: [[2000, 180]], title: "HK$180 off from HK$2,000", text: "HK$180 off a hotel, or a flight to or from Hong Kong, of HK$2,000 or more before taxes. Codes: HASEHOTEL180W, HASEFLIGHT180W (flight + hotel: HK$200 with HASEBUNDLE200W). Pay with the Travel+ itself, not Google Pay or Apple Pay, and without Trip Coins. HeyMax may not pay its miles on a booking made with a bank code. The weekly quota renews on Wednesdays at 00:00, Hong Kong time.", until: "2027-01-05" },
+    { m: ["mainland china", "thailand china", "shenzhen", "深圳", "nanshan", "macau", "wechat"], card: "hs", text: "WeChat Pay HK with the Travel+ linked in it: HK$20 off a payment of HK$200 or more (first time the card is linked), and a HK$10 voucher for a mainland or Macau payment of HK$150 or more (one a day, 5 in all). In Nanshan, Shenzhen: a HK$10 voucher a day, released at 10:00 and 16:00, for payments of HK$100 or more.", until: "2027-02-28" },
     { m: ["mcdonald"], card: "red", text: "McDonald's: a single payment of HK$30 or more on the Red earns Reward+ stamps, up to $30 RewardCash a month.", until: "2026-12-31" },
     { m: ["hk express"], card: "red", text: "HK Express flights: buy in-flight food for HK$30 or more with the physical Red card and get a free drink.", until: "" },
     { m: ["trip.com", "tripcom"], card: "hs", text: "Trip.com with the Hang Seng Travel+: 5% off hotels and 1.5% off flights.", until: "2026-12-31" },
@@ -501,7 +554,10 @@
     moneybackVip: { a: false, b: false },
     travelPlus: { promoEnd: "2026-12-31", monthTarget: 6000, extraCap: 500, monthMode: true },
     // Hang Seng Winter Spending Rewards (see HS_WINTER): each card's registration day, "" when not registered.
-    hsWinter: { end: "2027-02-28", regOn: { hs_a: "2026-12-06", hs_b: "2026-12-07" } },
+    // `lead`: the Travel+ whose month is filled first (one full month pays more than two half-filled ones).
+    // `bank` (private settings only): the period total shown in the Hang Seng app on a given day,
+    // { hs_a: { on: "YYYY-MM-DD", total } }.
+    hsWinter: { end: "2027-02-28", regOn: { hs_a: "2026-12-06", hs_b: "2026-12-07" }, lead: "hs_a", bank: {} },
     welcome: {
       citi: { target: 4000, days: 30, reward: "25,000 Max Miles (MoneyHero)", activateBy: "2026-11-30" },
       // spend: "all" (eligible retail spending) or "dining" (the Dining Welcome Offer: HK$8,000 at restaurants,
@@ -588,15 +644,55 @@
     }
     return hits.sort((x, y) => y.score - x.score).slice(0, 6);
   }
+  let offerIdx = null;
+  const offerPlace = (q) => {
+    if (!offerIdx) {
+      offerIdx = new Map();
+      for (const m of MERCHANTS) if (m.o) for (const a of [m.n].concat(m.a)) offerIdx.set(norm(a), m);
+    }
+    return offerIdx.get(q) || null;
+  };
   function promosFor(name, cardId, extra) {
     let q = norm(name);
     if (!q) return [];
+    const place = offerPlace(q);
     // A chain's store brands (`g` in MERCHANTS) get the chain's offers too.
     const brand = MERCHANTS.find((m) => m.g && norm(m.n) === q);
     if (brand) q += " " + norm(brand.g);
     const kind = CARDS[cardId] ? CARDS[cardId].kind : "";
-    return PROMOS.concat(extra || []).filter((p) => (p.m || []).some((k) => q.includes(norm(k))))
-      .map((p) => Object.assign({}, p, { onPick: p.card === kind }));
+    const here = (p) => !!(place && p.id && p.id === place.o);
+    return PROMOS.concat(extra || []).filter((p) => here(p) || (p.m || []).some((k) => q.includes(norm(k))))
+      .map((p) => Object.assign({}, p, { onPick: p.card === kind }, here(p) && place.set ? { text: p.text + " Or ask for the Hang Seng set menu: " + place.set + "." } : {}));
+  }
+  // What an offer takes off this bill when it is paid with this card, as a fraction of it (`rate`) and in HK$ (`off`,
+  // 0 for two for one). Without an amount the first step counts as met: the answer then says the minimum (`min`).
+  function offerOn(place, cardId, payer, date, amt) {
+    const def = CARDS[cardId];
+    if (!place || !def) return null;
+    let best = null;
+    for (const p of promosFor(place, cardId)) {
+      if (!p.save || !p.onPick || (p.from && date < p.from) || (p.until && date > p.until) || (p.plastic && def.holder !== payer)) continue;
+      let min = 0, off = 0, rate = p.save;
+      if (Array.isArray(p.save)) {
+        const step = amt > 0 ? p.save.filter((x) => amt >= x[0]).pop() : p.save[0];
+        if (!step) continue;
+        min = step[0]; off = step[1]; rate = off / (amt || min);
+      }
+      if (!best || rate > best.rate) best = { rate, off, min };
+    }
+    return best;
+  }
+  // The offers with a `title` this person can use on that day, one line per title, with their places.
+  function offerList(payer, date, cfg) {
+    const out = [];
+    for (const p of PROMOS) {
+      if (!p.title || (p.from && date < p.from) || (p.until && date > p.until)) continue;
+      if (!Object.keys(CARDS).some((id) => CARDS[id].kind === p.card && (p.plastic ? CARDS[id].holder === payer && cardActive(id, cfg, date) : usableBy(id, payer, cfg, date)))) continue;
+      const names = MERCHANTS.filter((m) => m.o === p.id).map((m) => m.n);
+      const row = out.find((x) => x.title === p.title && x.until === p.until);
+      if (row) row.names.push(...names); else out.push({ title: p.title, until: p.until, names });
+    }
+    return out;
   }
 
   /* ---------- rates ---------- */
@@ -646,8 +742,8 @@
   // Hang Seng Winter Spending Rewards (registered principal cards, until 28 Feb 2027): single bills of HK$500 or more
   // count from the registration day. Each calendar month, HK$6,000 pays $100 +FUN Dollars and HK$12,000 $400;
   // HK$6,000 of local dining or online in that month adds $200 (at most $600 a month); HK$60,000 over the whole period
-  // adds $800. The terms' exclusions were not checked: the welcome offers' ones are used (no top-ups, bills, rent or
-  // e-wallets), and restaurants inside hotels are not counted as dining, as for the Hang Seng's other dining rewards.
+  // adds $800. Terms read on 13 Dec 2026: hotel spending counts, but restaurants inside hotels are not local dining, and
+  // split transactions are excluded. Top-ups, bills, rent and e-wallets are left out, as for the welcome offers.
   const HS_WINTER = { minTxn: 500, tiers: [[6000, 100], [12000, 400]], dinOn: [6000, 200], monthCap: 600, total: [60000, 800] };
   const hswDinOn = (cat) => (!!cat.dining && !cat.hotel && cat.group === "hk") || !!cat.online;
   // What one bill on a registered Travel+ adds to the Winter promo, in HK$. `exact` (the review of past spending) counts
@@ -683,6 +779,23 @@
     const month = s0 >= t2 && dinR(s0, e0) ? "this month's $" + W.monthCap + " already earned" :
       "this card's month " + hkd(s0) + " → " + hkd(s1) + (din ? ", local dining or online " + hkd(e0) + " → " + hkd(e1) : "");
     return { value, why: "Winter promo: " + (value >= 1 ? "about " + hkd(value) + " in +FUN Dollars (" + month + ")" : month) };
+  }
+  // This card's month still has a reward to earn from a bill of this kind.
+  function hsWinterOpen(cardId, catId, date, st, cfg) {
+    const hw = cfg.hsWinter, reg = hw && hw.regOn && hw.regOn[cardId];
+    if (!reg || date < reg || date > hw.end || !cardActive(cardId, cfg, date) || !welcomeEligible(catId)) return false;
+    const u = st.hsWinter(cardId, ym(date));
+    return u.spend < HS_WINTER.tiers[1][0] || (hswDinOn(CATS[catId]) && u.dinOn < HS_WINTER.dinOn[0]);
+  }
+  // The period total read in the Hang Seng app replaces a lower one here (bills not recorded yet); later bills add to it.
+  // Applied once per card, at the first bill after that day or at the end of the list.
+  function hsWinterBank(st, cfg, cardId, date) {
+    const b = cfg.hsWinter && cfg.hsWinter.bank && cfg.hsWinter.bank[cardId];
+    if (!b || !(b.total > 0) || (date && date <= b.on)) return;
+    const w = st.hsw[cardId] || (st.hsw[cardId] = { months: {}, total: 0 });
+    if (w.bank) return;
+    w.bank = b.on;
+    w.total = Math.max(w.total, Number(b.total));
   }
   // The partner's page has no spending: the Winter months already maxed out are marked at build time (site.json).
   // Such a month had HK$12,000+ on the card, so its Travel+ month (HK$6,000 for the 5%) is reached too.
@@ -926,6 +1039,7 @@
       const a = st.hsm[t.card] || (st.hsm[t.card] = {});
       const u = a[m] || (a[m] = { spend: 0, extra: 0, potential: 0 });
       if (welcomeEligible(t.category)) u.spend += amt;
+      hsWinterBank(st, cfg, t.card, t.date);
       const reg = cfg.hsWinter && cfg.hsWinter.regOn && cfg.hsWinter.regOn[t.card];
       if (reg && t.date >= reg && t.date <= cfg.hsWinter.end && amt >= HS_WINTER.minTxn && welcomeEligible(t.category)) {
         const w = st.hsw[t.card] || (st.hsw[t.card] = { months: {}, total: 0 });
@@ -961,7 +1075,7 @@
     return !openW.some((w) => w.id !== hs);
   }
 
-  // q = { payer, date, catId, amount, flags }
+  // q = { payer, date, catId, amount, flags, place }: `place` (the merchant's name) brings in the offers with a saving.
   function recommend(q, st, cfg) {
     const payer = q.payer, date = q.date, catId = q.catId;
     const cat = CATS[catId];
@@ -982,25 +1096,30 @@
     const assumeHs = !!hsAssumed;
     const ctx = { payer, date, amount, flags, cfg, st, assumeHs, hsAssumed, hind: q.hind || null };
 
-    const opts = candidates(payer, catId, cfg, date).map((id) => rateFor(id, catId, ctx));
+    const opts = candidates(payer, catId, cfg, date).map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount) }));
     if (!opts.length) return null;
+    const worth = (o) => o.net + (o.offer ? o.offer.rate : 0);
     // On a tie, the payer's own card first (two Travel+ cards: each one's caps and Winter months stay with its holder).
     const own = (o) => (CARDS[o.id] && CARDS[o.id].holder === payer ? 0 : 1);
-    opts.sort((a, b) => (b.net - a.net) || ((PREF[a.id] || 9) - (PREF[b.id] || 9)) || (own(a) - own(b)));
+    const tie = (a, b) => ((PREF[a.id] || 9) - (PREF[b.id] || 9)) || (own(a) - own(b));
+    const plain = opts.slice().sort((a, b) => (b.net - a.net) || tie(a, b))[0]; // the best card without any offer
+    opts.sort((a, b) => (worth(b) - worth(a)) || tie(a, b));
     let pick = opts[0];
-    let mode = "best";
+    // Money off the bill beats any bonus push, so those purchases stay out of them.
+    const offered = !!pick.offer;
+    let mode = offered && plain.id !== pick.id ? "offer" : "best";
     const notes = [];
 
     if (cat.abroad) {
       const cash = opts.find((o) => o.id === "cash");
-      if (cash && pick.id !== "cash" && pick.net < 0.005) pick = cash;
+      if (cash && pick.id !== "cash" && pick.net < 0.005 && !offered) pick = cash;
       notes.push("Pay in the local currency. If the terminal offers to charge you in HKD, refuse.");
     }
 
     // A Visa fare saving beats any welcome bonus push, so those purchases stay out of it.
     // Several bonuses open for this purchase: the soonest-ending first, except that a bonus counting restaurants only
     // (Hang Seng's dining offer) takes them while the other one is on schedule, since the other counts any spending.
-    const fits = !cat.visaFare ? openW.filter((w) => welcomeCounts(w, catId)) : [];
+    const fits = !cat.visaFare && !offered ? openW.filter((w) => welcomeCounts(w, catId)) : [];
     const lagging = (w) => st.spendKnown !== false && (w.target - st.welcome(w.id)) > 0.8 * (dnum(w.end) - dnum(date) + 1) * (cfg.dailySpend || 200);
     let W = fits[0] || null;
     const narrow = fits.find((w) => w.spend === "dining");
@@ -1025,11 +1144,12 @@
         else notes.push("Welcome bonus: still " + line + " This purchase earns more elsewhere, so keep the Citi for everyday spending.");
         if (behind) notes.push("You are behind schedule for the welcome bonus: put every " + (W.spend === "dining" ? "restaurant bill" : "purchase") + " you can on " + cardLabel(W.id) + ".");
       }
-    } else if (monthMode && cat.inPerson && !cat.abroad) {
+    } else if (monthMode && cat.inPerson && !cat.abroad && !offered) {
       const h = opts.find((o) => o.id === hsCard);
       const mo = st.hsMonth(hsCard, ym(date));
       // Once this month's HK$6,000 is on the Travel+, its 5% on restaurants is unlocked: shops go back to the best card.
-      const reached = st.spendKnown !== false && mo.spend >= cfg.travelPlus.monthTarget;
+      // The partner's page knows it only for the months marked in site.json (winterDone).
+      const reached = mo.spend >= cfg.travelPlus.monthTarget;
       if (reached) {
         if (h && pick.id !== hsCard) notes.push("Hang Seng month reached (" + hkd(mo.spend) + "): its 5% on this month's restaurants is unlocked, so shops go back to the best card.");
       } else {
@@ -1039,6 +1159,22 @@
           notes.push("Hang Seng month: " + hkd(mo.spend) + " of " + hkd(cfg.travelPlus.monthTarget) + " so far. Reaching it pays 5% on this month's restaurants.");
         }
       }
+    }
+
+    // Winter promo with two Travel+ cards: bills of HK$500 or more fill the lead card's month first. It is picked when it
+    // is in this payer's phone too; otherwise the answer asks for its holder to pay (`lead`).
+    const leadId = (cfg.hsWinter && cfg.hsWinter.lead) || "";
+    let lead = "";
+    if (leadId && !q.hind && amount >= HS_WINTER.minTxn && CARDS[pick.id].kind === "hs" && pick.id !== leadId && hsWinterOpen(leadId, catId, date, st, cfg)) {
+      const l = opts.find((o) => o.id === leadId);
+      if (!l) lead = leadId;
+      else if (worth(pick) - worth(l) < 0.01) pick = l;
+    }
+    // No amount typed: the Travel+ that takes over from HK$500 while the Winter promo pays for it.
+    let big = null;
+    if (!amount && !q.hind && !offered && CARDS[pick.id].kind !== "hs") {
+      const b = recommend(Object.assign({}, q, { amount: HS_WINTER.minTxn }), st, cfg);
+      if (b && CARDS[b.pick.id].kind === "hs" && !b.pick.offer) big = { id: b.pick.id, back: b.pick.net * HS_WINTER.minTxn, lead: b.lead };
     }
 
     // A card that is on its way and would do clearly better.
@@ -1057,7 +1193,13 @@
     if (coming.length) notes.push("Once " + cardLabel(coming[0].id) + " is active it would earn " + pct(coming[0].net) + " here.");
 
     const alts = opts.filter((o) => o.id !== pick.id && o.id !== "cash").slice(0, 3);
-    return { pick, alts, opts, mode, notes, welcome: W, monthMode, assumeHs, hsAssumed, amount, catId };
+    return { pick, alts, opts, mode, notes, welcome: W, monthMode, assumeHs, hsAssumed, amount, catId, plain, big, lead };
+  }
+  // For the first screen: the Travel+ to use for any bill of HK$500 or more, while the Winter promo makes it worth it.
+  function bigBills(payer, date, st, cfg) {
+    const r = recommend({ payer, date, catId: "retail", amount: HS_WINTER.minTxn, flags: {} }, st, cfg);
+    const w = r && CARDS[r.pick.id].kind === "hs" ? hsWinterValue(r.pick.id, "retail", { cfg, st, date, amount: HS_WINTER.minTxn }) : null;
+    return w && w.value >= 1 ? { id: r.pick.id, from: HS_WINTER.minTxn, until: cfg.hsWinter.end, lead: r.lead } : null;
   }
 
   // Sites that charge a fee by card network: how much more the best Mastercard earns than the best Visa,
@@ -1151,6 +1293,7 @@
     // target reached anyway, a Winter month maxed out anyway), so it is never blamed for a bonus that was earned.
     const fin = newState();
     for (const t of sorted) applyTxn(fin, t, cfg, windows);
+    for (const id of ["hs_a", "hs_b"]) hsWinterBank(fin, cfg, id);
     for (const t of sorted) {
       const cat = CATS[t.category];
       const def = CARDS[t.card];
@@ -1191,7 +1334,8 @@
         const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, hsAssumed: rec ? rec.hsAssumed : "", exact: true });
         const amount = Number(t.amount) || 0;
         let loss = 0, flagged = false, best = t.card, why = "";
-        if (rec && rec.pick.id !== t.card && rec.pick.id !== "cash") {
+        const offer = offerOn(t.merchant, t.card, t.payer, t.date, amount);
+        if (rec && rec.pick.id !== t.card && rec.pick.id !== "cash" && !offer) {
           best = rec.pick.id;
           if (cat.visaFare && actual.fare != null && rec.pick.fare != null && actual.fare > rec.pick.fare) {
             // Paid the full fare: the loss is the fare difference, flagged even though it is small.
@@ -1212,6 +1356,7 @@
       }
       applyTxn(st, t, cfg, windows);
     }
+    for (const id of ["hs_a", "hs_b"]) hsWinterBank(st, cfg, id);
     return { byId, state: st, windows };
   }
 
@@ -1382,7 +1527,7 @@
     PEOPLE, setPeople, cardName, PROGRAMS, programsAt, earnAt, HEYMAX, heymaxFor, pointsSummary, pointsAlerts, runLabel, runVerb, pointsToUse,
     flyAnywhere, rentCredits, TRAVEL_GURU,
     CARDS, CARD_ORDER, CATS, COUNTRIES, MERCHANTS, PROMOS, DEFAULT_CONFIG, DINING_HS, hsFor,
-    mergeConfig, deepMerge, matchMerchants, promosFor, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone,
+    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone,
     cardLabel, cardActive, usableBy, holds, welcomeWindows, abroadCat, norm, pct, hkd, addDays, ym, dayLabel, monthLabel,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -339,6 +339,9 @@ a.btn { display: inline-block; text-decoration: none; }
 .why-more { border-top: 1px solid var(--line); padding-top: 8px; }
 .why-more > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .why-more > * + * { margin-top: 10px; }
+.offers { margin-top: 12px; }
+.offer .hint { margin: 0 0 6px; }
+.offer .hint b { color: var(--ink); font-weight: 600; }
 
 /* spending */
 .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
