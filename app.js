@@ -287,8 +287,25 @@
         '<div class="dc-main">' + art + '<div class="dc-info"><span class="dc-name">' + esc(cardName(d.id)) + "</span>" +
         (d.mode === "welcome" || d.mode === "hsmonth" ? '<span class="dc-reason">' + esc(defaultReason(d)) + "</span>" : "") +
         '<span class="dc-wallet">Set it as the default card in ' + esc(walletOf(S.who)) + ".</span></div></div>" +
-        (foot ? '<p class="dc-foot">' + esc(foot) + "</p>" : "") +
+        (foot ? '<p class="dc-foot">' + esc(foot) + "</p>" : "") + bigBillsHtml(d.id) +
       "</div>";
+  }
+  // Winter promo: another card than the default from HK$500. Whose card, when the other Travel+ should come first.
+  const holderOf = (id) => nameOf(E.CARDS[id].holder);
+  const leadText = (id) => (holderOf(id) ? "If " + holderOf(id) + " is with you, use " + holderOf(id) + "'s Travel+ instead" : "If the other Travel+ is there, use it instead") + ": it should reach HK$12,000 a month first.";
+  function bigBillsHtml(defaultId) {
+    const b = E.bigBills(S.who, S.today, S.status.state, S.cfg);
+    if (!b || (b.id === defaultId && !b.lead)) return "";
+    return '<p class="dc-foot"><b>Bills of ' + esc(E.hkd(b.from)) + " or more:</b> " + (b.id === defaultId ? "this card too" : esc(cardName(b.id)) + " instead") +
+      ", for its Winter promo until " + esc(E.dayLabel(b.until)) + ". Type the amount to check." + (b.lead ? " " + esc(leadText(b.lead)) : "") + "</p>";
+  }
+  function offersHtml() {
+    if (S.ask.abroad) return "";
+    const list = E.offerList(S.who, S.today, S.cfg);
+    if (!list.length) return "";
+    return '<details class="why-more offers"><summary>Hang Seng offers to use</summary>' + list.map((g) =>
+      '<div class="offer"><p class="hint"><b>' + esc(g.title) + "</b>, until " + esc(E.dayLabel(g.until)) + '</p><div class="chips">' +
+      g.names.map((n) => '<button type="button" class="chip" data-place="' + esc(n) + '">' + esc(n) + "</button>").join("") + "</div></div>").join("") + "</details>";
   }
 
   function quickHtml() {
@@ -300,7 +317,7 @@
       if (!r) return "";
       return '<button type="button" class="quick-row" data-quick="' + i + '"><span class="q-label">' + esc(q.label) + "</span>" + cardPill(r.pick.id, shortCard(r.pick.id)) + '<span class="q-rate">' + esc(r.pick.fare != null ? "HK$" + r.pick.fare.toFixed(2) : (r.pick.id === "cash" ? "cash" : money(backOf(r.pick.net, amount)))) + "</span></button>";
     }).join("");
-    return defaultHtml() +
+    return defaultHtml() + offersHtml() +
       '<div class="section-h"><span>Right now' + esc(forWho(" for ")) + (S.ask.abroad ? " in " + esc(countryLabel()) : "") + '</span><span class="mono">' + esc(amount ? "back on " + E.hkd(amount) : "back per HK$100") + "</span></div>" +
       '<div class="quick">' + rows + "</div>" +
       (SOLO
@@ -354,6 +371,8 @@
     if (o.id === "cash") return ["Cash", "no card fees"];
     const v = backOf(o.net, amount);
     const per = amount ? "" : " per HK$100";
+    // An offer takes money off the bill itself: that comes first, then what the card gives back.
+    if (o.offer) return o.offer.off ? [E.hkd(o.offer.off), amount ? "off the bill, plus " + money(v) + " back" : "off a bill of " + E.hkd(o.offer.min) + " or more"] : ["2 for 1", "buy 1, get 1 free"];
     if (Math.abs(v) < 0.005) return ["HK$0", "back" + per];
     return v > 0 ? [money(v), "back" + per] : [money(v), "net cost" + per + ": the fees are bigger than the rewards"];
   }
@@ -363,11 +382,11 @@
     const A = S.ask;
     const catId = effectiveCat(sel);
     const amount = parseAmt(A.amount);
-    const rec = E.recommend({ payer: S.who, date: S.today, catId, amount, flags: askFlags(sel) }, S.status.state, S.cfg);
+    const rec = E.recommend({ payer: S.who, date: S.today, catId, amount, flags: askFlags(sel), place: sel.name }, S.status.state, S.cfg);
     if (!rec) return '<p class="empty">No card is available' + esc(forWho(" for ")) + " here.</p>";
     const p = rec.pick;
     const cat = E.CATS[catId];
-    const mode = rec.mode === "welcome" ? '<span class="mode-tag">Welcome bonus first</span>' : (rec.mode === "hsmonth" ? '<span class="mode-tag hs">Hang Seng month</span>' : "");
+    const mode = rec.mode === "welcome" ? '<span class="mode-tag">Welcome bonus first</span>' : (rec.mode === "hsmonth" ? '<span class="mode-tag hs">Hang Seng month</span>' : (p.offer ? '<span class="mode-tag hs">Offer with this card</span>' : ""));
     const src = (sel.label ? sel.label + " · " : "") + cat.label + (sel.source === "claude" ? " · identified by Claude" : (sel.source === "user" ? " · saved in your list" : ""));
     // Notes that change what to do stay in view; the rest goes under "Why this card".
     let notes = rec.notes.map((t) => ({ t, hot: /^(Welcome bonus first|You are behind)/.test(t) }));
@@ -379,9 +398,12 @@
       if (w) notes.unshift({ t: "Welcome bonus running: " + cardLabel(w.id) + " needs " + E.hkd(w.target) + " of spending by " + E.dayLabel(w.end) + "." + (rec.mode === "welcome" ? " Use it here." : " Here another card gives clearly more back."), hot: rec.mode === "welcome" });
       if (p.cap && E.CARDS[p.id].kind === "red") notes.push({ t: "The Red gives this on the first " + E.hkd(p.cap.of) + (cat.red8 ? " at its partner shops" : " spent online") + " each month, then much less. Already spent that much this month? Tap " + askLabel() + ".", hot: true });
     }
+    if (rec.big) notes.unshift({ t: E.hkd(500) + " or more? Pay with " + cardLabel(rec.big.id) + " instead: about " + money(rec.big.back) + " back on " + E.hkd(500) + " with the Winter promo." + (rec.big.lead ? " " + leadText(rec.big.lead) : ""), hot: true });
+    if (rec.lead) notes.unshift({ t: "This bill counts for the Winter promo. " + leadText(rec.lead), hot: true });
     const hasKind = (kind) => Object.keys(E.CARDS).some((id) => E.CARDS[id].kind === kind && E.usableBy(id, S.who, S.cfg, S.today));
-    const promos = E.promosFor(sel.name, p.id, S.extraPromos).filter((x) => !x.until || x.until >= S.today);
-    const promoLine = (x) => '<p class="promo"><b>' + (x.tip ? "Tip:" : "Offer:") + "</b> " + esc(x.text) + (x.until ? ' <span class="muted">Until ' + esc(E.dayLabel(x.until)) + ".</span>" : "") + "</p>";
+    const promos = E.promosFor(sel.name, p.id, S.extraPromos).filter((x) => (!x.until || x.until >= S.today) && (!x.from || x.from <= S.today));
+    // The offer the card was picked for stands out.
+    const promoLine = (x) => '<p class="promo' + (p.offer && x.save && x.onPick ? " hot" : "") + '"><b>' + (x.tip ? "Tip:" : "Offer:") + "</b> " + esc(x.text) + (x.until ? ' <span class="muted">Until ' + esc(E.dayLabel(x.until)) + ".</span>" : "") + "</p>";
     const usefulPromos = promos.filter((x) => x.tip || !x.card || hasKind(x.card));
     const otherPromos = promos.filter((x) => !(x.tip || !x.card || hasKind(x.card)));
 
@@ -398,20 +420,23 @@
     // The card, and a backup in case it isn't accepted.
     const [big, small] = cardBack(p, cat, amount);
     // Rent goes by FPS to Rently: no card to fall back on there.
-    const backup = p.id === "fps" ? null : rec.alts.find((o) => o.id !== "cash" && E.CARDS[o.id] && E.CARDS[o.id].net !== E.CARDS[p.id].net) || rec.alts.find((o) => o.id !== "cash");
+    // Picked for an offer: the backup is the best card when the offer doesn't apply (a smaller bill, another meal).
+    const noOffer = rec.mode === "offer" ? rec.plain : null;
+    const backup = noOffer || p.id === "fps" ? noOffer : rec.alts.find((o) => o.id !== "cash" && E.CARDS[o.id] && E.CARDS[o.id].net !== E.CARDS[p.id].net) || rec.alts.find((o) => o.id !== "cash");
     const bk = backup ? cardBack(backup, cat, amount) : null;
     const scan = E.programsAt(sel.name).filter((id) => id === "moneyback" || id === "yuu").map((id) => E.PROGRAMS[id].name);
     const cardStep = (steps.length ? '<p class="step-h">Pay with</p>' : "") +
       cardFace(p.id, S.who, big, small) +
       (scan.length ? '<p class="hint">Scan ' + esc(scan.join(" and ")) + " at the till too.</p>" : "") +
-      (backup && p.id !== "cash" ? '<p class="backup">Not accepted? ' + cardPill(backup.id, shortCard(backup.id)) + " " + esc(bk[0] === "Cash" ? "cash" : bk[0] + " " + bk[1].split(":")[0]) + "</p>" : "");
+      (backup && p.id !== "cash" ? '<p class="backup">' + esc(!noOffer ? "Not accepted?" : (p.offer.min && !amount ? "Under " + E.hkd(p.offer.min) + "?" : "No offer that day?")) + " " + cardPill(backup.id, shortCard(backup.id)) + " " + esc(bk[0] === "Cash" ? "cash" : bk[0] + " " + bk[1].split(":")[0]) + "</p>" : "");
     // In all: the card, HeyMax and what the booking itself earns (Trip Coins), once the amount is known.
     const earned = E.earnAt(sel.name, amount, tripKind(sel));
     const earnedValue = earned.reduce((s, x) => s + x.value, 0);
     const hmValue = hm && hm.value > 0 ? hm.value : 0;
-    const total = amount && p.net > 0 && (hmValue || earnedValue)
-      ? '<p class="total">In all: about <b>' + esc(money(hmValue + earnedValue + p.net * amount)) + "</b> back" +
-        esc(earned.map((x) => ", with " + money(x.value) + " in " + E.PROGRAMS[x.program].useName).join("")) + ".</p>" : "";
+    const off = amount && p.offer ? p.offer.off : 0; // HK$ taken off the bill on the spot
+    const total = amount && p.net > 0 && (hmValue || earnedValue || off)
+      ? '<p class="total">In all: about <b>' + esc(money(hmValue + earnedValue + off + p.net * amount)) + "</b> back" +
+        esc((off ? ", with " + E.hkd(off) + " off the bill" : "") + earned.map((x) => ", with " + money(x.value) + " in " + E.PROGRAMS[x.program].useName).join("")) + ".</p>" : "";
     const flyNote = fly && fly.note ? '<p class="hint">' + esc(fly.note) + "</p>" : "";
     const tripQ = MAYBE_FLIGHT.includes(sel.name) && !(sel.flags && sel.flags.flight)
       ? '<div class="trip-kind" role="group" aria-label="What are you buying?"><span>This is</span>' +
@@ -578,8 +603,8 @@
   }
   function tipFor(doc) {
     const st = S.status.state;
-    const rec = E.recommend({ payer: doc.payer, date: doc.date, catId: doc.category, amount: doc.amount, flags: doc.flags || {} }, st, S.cfg);
-    if (!rec || rec.pick.id === doc.card || rec.pick.id === "cash" || ["cash", "fps", "citiplus"].includes(doc.card)) return "";
+    const rec = E.recommend({ payer: doc.payer, date: doc.date, catId: doc.category, amount: doc.amount, flags: doc.flags || {}, place: doc.merchant }, st, S.cfg);
+    if (!rec || E.offerOn(doc.merchant, doc.card, doc.payer, doc.date, doc.amount) || rec.pick.id === doc.card || rec.pick.id === "cash" || ["cash", "fps", "citiplus"].includes(doc.card)) return "";
     const actual = E.rateFor(doc.card, doc.category, { payer: doc.payer, date: doc.date, amount: doc.amount, flags: doc.flags || {}, cfg: S.cfg, st, assumeHs: rec.assumeHs, hsAssumed: rec.hsAssumed });
     const loss = (rec.pick.net - actual.net) * doc.amount;
     if (loss < 5 && rec.mode !== "welcome") return "";
@@ -1325,6 +1350,11 @@
     }
     if (b.dataset.trip) { S.ask.trip = S.ask.trip === b.dataset.trip ? "" : b.dataset.trip; renderAskBody(); return; }
     if (b.dataset.match != null) { const m = S.ask.matches.find((x) => x.name === b.dataset.match); if (m) choose(fromMatch(m)); return; }
+    if (b.dataset.place) {
+      const m = E.MERCHANTS.find((x) => x.n === b.dataset.place);
+      if (m) { choose({ name: m.n, cat: m.c, flags: m.f || {}, source: "list" }); window.scrollTo(0, 0); }
+      return;
+    }
     if (b.dataset.cat) {
       const name = S.ask.text.trim();
       choose({ name: name || CAT_SHORT[b.dataset.cat], cat: b.dataset.cat, flags: {}, source: name ? "user" : "quick" });
