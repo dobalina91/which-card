@@ -12,6 +12,8 @@ Two pages are built from this folder, and both run the same rules (`engine.js`):
 
 Never commit personal data: no names, addresses, phone numbers, card or account numbers, amounts, balances,
 transactions, Signal or HeyMax links, and no addresses of the artifact. They stay in the artifact's store.
+**Commit messages are public too**: write "A", "B" or "the partner", never a name, a deposit or a sum spent, and no
+session links.
 
 The partner's page gets the few it needs (the two names, the Signal link behind its Ask button, the HeyMax links, the
 balances that person may use and the confirmed Max Miles) in `sealed.json`, encrypted with an access code (`seal.js`:
@@ -56,7 +58,7 @@ The partner's page cannot read the store. When a card changes (approved, issued,
 `config/main` (the store's settings document) into `site.json` → `cfg`:
 
 - `cards.red_b`, `cards.easy_b`, `cards.hs_b` (status and dates, `funRegistered`)
-- `cards.hs_a` and `welcome.hs_a` while the partner pays with that card from her phone wallet (`suppCard`), and its welcome offer is the dining one
+- `cards.hs_a` and `welcome.hs_a` while the partner pays with that card from her phone wallet (`suppCard`, from `suppFrom`), and its welcome offer is the dining one
 - `cards.citi` (`status`, `approvedOn`, `suppCard`)
 - `redHot.b`, `moneybackVip.b`, `travelPlus.promoEnd` when it differs from the engine's default
 - `hsWinter.regOn` (the Winter promo's registration days) when it differs from the engine's default
@@ -144,7 +146,7 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
    offers, and the shopping rates in `HEYMAX` when heymax.ai shows them (they were read from the app).
 10. **Offers** in `PROMOS`: remove the ones past their `until` date, update dates that were extended. An offer with
     `save` (money off the bill) picks its card at the places that carry its `id` (`o` in `MERCHANTS`); `plastic` ones
-    need the card itself; `title` lists it under "Hang Seng offers to use". Read on 22 Dec 2026: Taste Gourmet Group
+    need the card itself; `more` on a place is the other offer to choose there (a set menu); `title` lists it under "Hang Seng offers to use". Read on 22 Dec 2026: Taste Gourmet Group
     (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html, until 30 Apr 2027), Trip.com codes
     (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html, until 5 Jan), two for one at hotels and WeChat Pay HK (Hang Seng
     app, until 28 Feb). The hotel and WeChat Pay HK offers were read from the app's summary, not from their full terms.
@@ -175,6 +177,9 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
     of the goals (`hsWinterValue`), fills the `lead` card's month first, and names the Travel+ for bills of HK$500+ when
     no amount is typed. `config/main.hsWinter.bank` holds the total read in the Hang Seng app
     (`{ hs_a: { on, total } }`): update it from a screenshot of the promo's page. Remove the promo after 28 Feb.
+    From 1 Jan 2027 the partner's phone holds A's Travel+ instead of her own (`suppFrom`), so that both fill one card.
+    If Hang Seng extends the 5% into 2027, make the partner's advice use that card for it too (`hsFor` prefers her own).
+    After 28 Feb, ask whether she switches back (`suppCard` false in both places).
 
 After the check, sync the partner's settings (above), set `builtOn`, test, build and publish both pages, even when no
 rule changed (the date on the partner's page shows the check happened).

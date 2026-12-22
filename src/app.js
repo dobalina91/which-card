@@ -296,7 +296,7 @@
   function bigBillsHtml(defaultId) {
     const b = E.bigBills(S.who, S.today, S.status.state, S.cfg);
     if (!b || (b.id === defaultId && !b.lead)) return "";
-    return '<p class="dc-foot"><b>Bills of ' + esc(E.hkd(b.from)) + " or more:</b> " + (b.id === defaultId ? "this card too" : esc(cardName(b.id)) + " instead") +
+    return '<p class="dc-foot"><b>Bills of ' + esc(E.hkd(b.from)) + " or more:</b> " + (b.id === defaultId ? "this card too" : esc(E.CARDS[b.id].holder === S.who ? cardName(b.id) : (holderOf(b.id) ? holderOf(b.id) + "'s Travel+" : "the other Travel+")) + " instead") +
       ", for its Winter promo until " + esc(E.dayLabel(b.until)) + ". Type the amount to check." + (b.lead ? " " + esc(leadText(b.lead)) : "") + "</p>";
   }
   function offersHtml() {
@@ -372,7 +372,10 @@
     const v = backOf(o.net, amount);
     const per = amount ? "" : " per HK$100";
     // An offer takes money off the bill itself: that comes first, then what the card gives back.
-    if (o.offer) return o.offer.off ? [E.hkd(o.offer.off), amount ? "off the bill, plus " + money(v) + " back" : "off a bill of " + E.hkd(o.offer.min) + " or more"] : ["2 for 1", "buy 1, get 1 free"];
+    if (o.offer) {
+      const how = o.offer.plastic ? " with the plastic card" : "";
+      return o.offer.off ? [E.hkd(o.offer.off), amount ? "off the bill" + how + ", plus " + money(v) + " back" : "off a bill of " + E.hkd(o.offer.min) + " or more" + how] : ["2 for 1", "buy 1, get 1 free"];
+    }
     if (Math.abs(v) < 0.005) return ["HK$0", "back" + per];
     return v > 0 ? [money(v), "back" + per] : [money(v), "net cost" + per + ": the fees are bigger than the rewards"];
   }
@@ -403,7 +406,7 @@
     const hasKind = (kind) => Object.keys(E.CARDS).some((id) => E.CARDS[id].kind === kind && E.usableBy(id, S.who, S.cfg, S.today));
     const promos = E.promosFor(sel.name, p.id, S.extraPromos).filter((x) => (!x.until || x.until >= S.today) && (!x.from || x.from <= S.today));
     // The offer the card was picked for stands out.
-    const promoLine = (x) => '<p class="promo' + (p.offer && x.save && x.onPick ? " hot" : "") + '"><b>' + (x.tip ? "Tip:" : "Offer:") + "</b> " + esc(x.text) + (x.until ? ' <span class="muted">Until ' + esc(E.dayLabel(x.until)) + ".</span>" : "") + "</p>";
+    const promoLine = (x) => '<p class="promo' + (p.offer && x.save && x.onPick ? " hot" : "") + '"><b>' + (x.tip ? "Tip:" : "Offer:") + "</b> " + esc(x.text) + (x.more ? "<br><b>Or:</b> " + esc(x.more) : "") + (x.until ? ' <span class="muted">Until ' + esc(E.dayLabel(x.until)) + ".</span>" : "") + "</p>";
     const usefulPromos = promos.filter((x) => x.tip || !x.card || hasKind(x.card));
     const otherPromos = promos.filter((x) => !(x.tip || !x.card || hasKind(x.card)));
 
@@ -780,7 +783,7 @@
       let state = STATUS_LABEL[c.status] || "Unknown";
       if (on && date) state += " since " + E.dayLabel(date);
       if (id === "citi" && on) state += c.suppCard ? " · extra card for " + (nameOf("b") || "the partner") : " · no extra card yet";
-      if (id === "hs_a" && on && c.suppCard) state += " · also in " + (nameOf("b") || "the partner") + "'s phone";
+      if (id === "hs_a" && on && c.suppCard) state += " · also in " + (nameOf("b") || "the partner") + "'s phone" + (c.suppFrom && c.suppFrom > S.today ? " from " + E.dayLabel(c.suppFrom) : "");
       if (id === "hs_b" && on && c.suppCard) state += " · also in " + (nameOf("a") || "the other") + "'s phone";
       if ((id === "hs_a" || id === "hs_b") && on) state += c.funRegistered ? " · +FUN registered" : " · register for +FUN";
       return '<div class="card-line">' + cardPill(id, cardLabel(id)) + '<span class="cl-state' + (on ? " on" : "") + '">' + esc(state) + "</span></div>";

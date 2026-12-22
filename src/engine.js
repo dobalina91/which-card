@@ -184,8 +184,8 @@
     { n: "Pacific Coffee", a: ["pacific coffee"], c: "dining" },
     { n: "Café de Coral", a: ["cafe de coral", "大家樂"], c: "dining" },
     { n: "Maxim's", a: ["maxims", "maxim", "美心"], c: "dining" },
-    // Places where a Hang Seng card takes money off the bill: `o` is the offer's id in PROMOS, `set` the bank's set menu
-    // there (from 20% off). Remove an offer's places with it, except the ones worth keeping for their category.
+    // Places where a Hang Seng card takes money off the bill: `o` is the offer's id in PROMOS, `more` the other offer to
+    // choose from there (a set menu; `treat`: a free item, without the set menus' excluded days). Remove an offer's places with it, except the ones worth keeping for their category.
     { n: "Garden Café (Conrad)", a: ["garden cafe", "conrad garden cafe", "conrad"], c: "dining_hotel", o: "b1g1_garden" },
     { n: "Brasserie on the Eighth (Conrad)", a: ["brasserie on the eighth", "brasserie on the 8th", "vive le brunch"], c: "dining_hotel", o: "b1g1_brasserie" },
     { n: "Conrad Cake Shop", a: ["conrad cake shop"], c: "dining_hotel", o: "b1g1_cakes" },
@@ -193,31 +193,31 @@
     { n: "Café Lagoon (Gold Coast Hotel)", a: ["cafe lagoon", "gold coast hotel", "gold coast"], c: "dining_hotel", o: "b1g1_lagoon" },
     { n: "Pierside Bar & Restaurant (Royal Pacific)", a: ["pierside", "pierside bar & restaurant", "royal pacific"], c: "dining_hotel", o: "b1g1_pierside" },
     { n: "Pacific Room (Royal Pacific)", a: ["pacific room"], c: "dining_hotel", o: "b1g1_pacific" },
-    { n: "Azure 80", a: ["azure 80", "azure80"], c: "dining", o: "tgg80", set: "40% off for 1" },
-    { n: "Moments Together", a: ["moments together"], c: "dining", o: "tgg80", set: "40% off for 1" },
-    { n: "Nabe Urawa", a: ["nabe urawa"], c: "dining", o: "tgg80", set: "20% off the Kyushu Wagyu hotpot set" },
-    { n: "San-Kinn Taiwanese Hot Pot", a: ["san-kinn", "san kinn", "sankinn"], c: "dining", o: "tgg80", set: "24% off the A5 Wagyu lunch set" },
-    { n: "Yakiniku Guu", a: ["yakiniku guu", "guu"], c: "dining", o: "tgg80" },
-    { n: "QUE (restaurant)", a: ["que"], c: "dining", o: "tgg65", set: "23% off for 2" },
-    { n: "Parkview (restaurant)", a: ["parkview"], c: "dining", o: "tgg65" },
-    { n: "Canton House", a: ["canton house"], c: "dining", o: "tgg65" },
+    { n: "Azure 80", a: ["azure 80", "azure80"], c: "dining", o: "tgg80", more: "40% off a selected menu for 1, with at least 2 guests." },
+    { n: "Moments Together (Causeway Bay, ELEMENTS)", a: ["moments together"], c: "dining", o: "tgg80", more: "40% off a selected menu for 1, with at least 2 guests." },
+    { n: "Nabe Urawa", a: ["nabe urawa"], c: "dining", o: "tgg80", more: "20% off the Lv6 Kyushu Wagyu and seafood all-you-can-eat hotpot, eating in." },
+    { n: "San-Kinn Taiwanese Hot Pot", a: ["san-kinn", "san kinn", "sankinn"], c: "dining", o: "tgg80", more: "24% off the A5 Wagyu and seafood lunch set, eating in." },
+    { n: "Yakiniku Guu", a: ["yakiniku guu", "guu"], c: "dining", o: "tgg80", more: "15% off the Lv4 Saga A4 Wagyu and seafood all-you-can-eat yakiniku, eating in." },
+    { n: "QUE (restaurant)", a: ["que"], c: "dining", o: "tgg65", more: "up to 25% off a selected menu for 2." },
+    { n: "Parkview (restaurant)", a: ["parkview"], c: "dining", o: "tgg65", more: "17% off a selected dinner menu for 2." },
+    { n: "Canton House", a: ["canton house"], c: "dining", o: "tgg65", more: "17% off a selected menu for 4, Monday to Friday." },
     { n: "Kru Thai", a: ["kru thai"], c: "dining", o: "tgg65" },
-    { n: "Golden Dragon", a: ["golden dragon"], c: "dining", o: "tgg65", set: "22% off for 1" },
-    { n: "Dab-Pa", a: ["dab-pa", "dab pa", "dabpa"], c: "dining", o: "tgg65", set: "21% off for 4, Monday to Friday" },
-    { n: "Izakaya Hirokoji", a: ["izakaya hirokoji", "hirokoji"], c: "dining", o: "tgg65", set: "32% off for 1, Monday to Friday" },
+    { n: "Golden Dragon", a: ["golden dragon"], c: "dining", o: "tgg65", more: "22% off a selected menu for 1." },
+    { n: "Dab-Pa", a: ["dab-pa", "dab pa", "dabpa"], c: "dining", o: "tgg65", more: "21% off a selected menu for 4, Monday to Friday." },
+    { n: "Izakaya Hirokoji", a: ["izakaya hirokoji", "hirokoji"], c: "dining", o: "tgg65", more: "32% off a selected menu for 1, Monday to Friday." },
     { n: "Social (restaurant)", a: ["social"], c: "dining", o: "tgg65" },
-    { n: "La'taste Vietnamese", a: ["la'taste", "lataste", "la taste"], c: "dining", o: "tgg35" },
-    { n: "Rakuraku Ramen", a: ["rakuraku ramen", "rakuraku"], c: "dining", o: "tgg35" },
-    { n: "Takano Ramen", a: ["takano ramen", "takano"], c: "dining", o: "tgg35", set: "22% off for 1, Monday to Friday" },
-    { n: "Match2 Taiwanese Kitchen", a: ["match2", "match 2"], c: "dining", o: "tgg35", set: "22% off for 2, Monday to Friday" },
-    { n: "Taipei Canteen", a: ["taipei canteen"], c: "dining", o: "tgg35" },
-    { n: "Taipei Rendezvous", a: ["taipei rendezvous"], c: "dining", o: "tgg35" },
-    { n: "Tsukanto", a: ["tsukanto"], c: "dining", o: "tgg35" },
+    { n: "La'taste Vietnamese", a: ["la'taste", "lataste", "la taste", "la'taste vietnamese cuisine"], c: "dining", o: "tgg35" },
+    { n: "Rakuraku Ramen", a: ["rakuraku ramen", "rakuraku"], c: "dining", o: "tgg35", more: "17% off a selected menu for 1, Monday to Friday after 2:30pm." },
+    { n: "Takano Ramen", a: ["takano ramen", "takano"], c: "dining", o: "tgg35", more: "22% off a selected menu for 1, Monday to Friday." },
+    { n: "Match2 Taiwanese Kitchen", a: ["match2", "match 2"], c: "dining", o: "tgg35", more: "up to 22% off a selected menu for 2, Monday to Friday." },
+    { n: "Taipei Canteen", a: ["taipei canteen"], c: "dining", o: "tgg35", more: "16% off a selected menu for 1." },
+    { n: "Taipei Rendezvous", a: ["taipei rendezvous"], c: "dining", o: "tgg35", more: "16% off a selected menu for 1." },
+    { n: "Tsukanto", a: ["tsukanto"], c: "dining", o: "tgg35", more: "16% off a selected menu for 1, Monday to Friday after 2:30pm." },
     { n: "Dzo Dzo", a: ["dzo dzo", "dzodzo"], c: "dining", o: "tgg35" },
     { n: "Khao San (restaurant)", a: ["khao san", "khaosan"], c: "dining", o: "tgg35" },
-    { n: "366 Roku Roku Pan", a: ["366 roku roku pan", "roku roku pan", "366"], c: "dining", o: "tgg35" },
-    { n: "Kumo Soba", a: ["kumo soba", "kumo"], c: "dining", o: "tgg35" },
-    { n: "Truffle Donut", a: ["truffle donut"], c: "dining", o: "tgg35" },
+    { n: "366 San Roku Roku Pan", a: ["366 san roku roku pan", "366 roku roku pan", "san roku roku pan", "roku roku pan", "366"], c: "dining", o: "tgg35", more: "up to 29% off a selected menu." },
+    { n: "Kumo Soba", a: ["kumo soba", "kumo"], c: "dining", o: "tgg35", more: "18% off a selected menu for 1, Monday to Friday after 2:30pm." },
+    { n: "Truffle Donut", a: ["truffle donut"], c: "dining", o: "tgg35", more: "a free iced matcha latte (worth HK$42) with HK$150 of nama donuts.", treat: 1 },
     { n: "Taxi", a: ["taxi", "的士"], c: "taxi" },
     { n: "Hong Kong Tramways", a: ["tram", "trams", "tramway", "tramways", "ding ding", "dingding", "電車", "叮叮"], c: "tram" },
     { n: "Prizemart", a: ["prizemart", "prize mart", "kpay prizemart"], c: "grocery" },
@@ -511,7 +511,8 @@
   // `title` lists the offer and its places on the first screen (offerList).
   const TWO_FOR_ONE = "Buy 1 get 1 free at hotels", BOOK = " Book from the offer's page in the Hang Seng app and pay with the Travel+.";
   const tgg = (min, off) => ({ id: "tgg" + off, card: "hs", plastic: 1, save: [[min, off]], title: hkd(off) + " off from " + hkd(min) + ", plastic card only",
-    text: hkd(off) + " off a bill of " + hkd(min) + " or more, any day. Pay the whole bill with the plastic Travel+: Google Pay and Apple Pay don't count. The monthly quota is limited, so ask before ordering.", until: "2027-04-30" });
+    text: hkd(off) + " off a bill of " + hkd(min) + " or more, any day. Pay the whole bill with the plastic Travel+: Google Pay and Apple Pay don't count. The monthly quota is limited, so ask before ordering. New members of the TGG app get 100 points, once.",
+    moreNote: "Not on public holidays, Chinese New Year's Eve or Valentine's Day.", until: "2027-04-30" });
   const PROMOS = [
     { id: "b1g1_garden", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the lunch buffet." + BOOK, until: "2027-02-28" },
     { id: "b1g1_brasserie", card: "hs", save: 0.5, title: TWO_FOR_ONE, text: "Buy 1 get 1 free on the weekend brunch (Vive le Brunch)." + BOOK, until: "2027-02-28" },
@@ -546,7 +547,8 @@
       red_b: { status: "active", since: "2026-10-12" },
       citi: { status: "pending", approvedOn: "", suppCard: false },
       hs_a: { status: "planned", issuedOn: "", funRegistered: false, suppCard: false },
-      // suppCard: the other person pays with it too, from their phone wallet (hs_a in B's phone, hs_b in A's).
+      // suppCard: the other person pays with it too, from their phone wallet (hs_a in B's phone, hs_b in A's), from
+      // `suppFrom` when it is set ("YYYY-MM-DD").
       hs_b: { status: "planned", issuedOn: "", funRegistered: false, suppCard: false },
       citiplus: { status: "active" },
     },
@@ -597,14 +599,15 @@
     const from = c.since || c.approvedOn || c.issuedOn || "";
     return !from || !date || from <= date;
   }
-  function holds(id, payer, cfg) {
+  function holds(id, payer, cfg, date) {
     const def = CARDS[id];
     if (!def) return false;
     if (def.kind === "cash" || def.kind === "fps") return true;
     if (def.holder === payer) return true;
-    return def.supp === payer && !!(cfg.cards[id] && cfg.cards[id].suppCard);
+    const c = cfg.cards[id];
+    return def.supp === payer && !!(c && c.suppCard) && !(c.suppFrom && date && date < c.suppFrom);
   }
-  const usableBy = (id, payer, cfg, date) => holds(id, payer, cfg) && cardActive(id, cfg, date);
+  const usableBy = (id, payer, cfg, date) => holds(id, payer, cfg, date) && cardActive(id, cfg, date);
 
   /* ---------- merchant matching ---------- */
   function norm(s) {
@@ -662,7 +665,7 @@
     const kind = CARDS[cardId] ? CARDS[cardId].kind : "";
     const here = (p) => !!(place && p.id && p.id === place.o);
     return PROMOS.concat(extra || []).filter((p) => here(p) || (p.m || []).some((k) => q.includes(norm(k))))
-      .map((p) => Object.assign({}, p, { onPick: p.card === kind }, here(p) && place.set ? { text: p.text + " Or ask for the Hang Seng set menu: " + place.set + "." } : {}));
+      .map((p) => Object.assign({}, p, { onPick: p.card === kind }, here(p) && place.more ? { more: place.more + (p.moreNote && !place.treat ? " " + p.moreNote : "") } : {}));
   }
   // What an offer takes off this bill when it is paid with this card, as a fraction of it (`rate`) and in HK$ (`off`,
   // 0 for two for one). Without an amount the first step counts as met: the answer then says the minimum (`min`).
@@ -678,7 +681,7 @@
         if (!step) continue;
         min = step[0]; off = step[1]; rate = off / (amt || min);
       }
-      if (!best || rate > best.rate) best = { rate, off, min };
+      if (!best || rate > best.rate) best = { rate, off, min, plastic: !!p.plastic };
     }
     return best;
   }
@@ -1162,13 +1165,16 @@
     }
 
     // Winter promo with two Travel+ cards: bills of HK$500 or more fill the lead card's month first. It is picked when it
-    // is in this payer's phone too; otherwise the answer asks for its holder to pay (`lead`).
+    // is in this payer's phone too; otherwise, or when the offer needs the payer's own plastic card, the answer asks for
+    // its holder to pay (`lead`). Two for one at a hotel is taken as a bill of HK$500 or more.
     const leadId = (cfg.hsWinter && cfg.hsWinter.lead) || "";
     let lead = "";
-    if (leadId && !q.hind && amount >= HS_WINTER.minTxn && CARDS[pick.id].kind === "hs" && pick.id !== leadId && hsWinterOpen(leadId, catId, date, st, cfg)) {
+    const plastic = !!(pick.offer && pick.offer.plastic);
+    const bigBill = amount ? amount >= HS_WINTER.minTxn : offered && (!plastic || pick.offer.min >= HS_WINTER.minTxn);
+    if (leadId && !q.hind && bigBill && CARDS[pick.id].kind === "hs" && pick.id !== leadId && hsWinterOpen(leadId, catId, date, st, cfg)) {
       const l = opts.find((o) => o.id === leadId);
-      if (!l) lead = leadId;
-      else if (worth(pick) - worth(l) < 0.01) pick = l;
+      if (l && worth(pick) - worth(l) < 0.01) pick = l;
+      else if (!l || plastic) lead = leadId;
     }
     // No amount typed: the Travel+ that takes over from HK$500 while the Winter promo pays for it.
     let big = null;

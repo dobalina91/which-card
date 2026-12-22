@@ -590,7 +590,8 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const trip = (amount, date) => line(go({ place: "Trip.com", catId: "online_hk", amount, date }));
   check("Offer: Trip.com HK$3,000 -> Travel+ with the code, HK$9,000 -> the Red's 4%", trip(3000, "2026-12-03") + " / " + trip(9000, "2026-12-03"), "hs_a offer HK$180 / red_a best no offer");
   check("Offer: Trip.com's code is over on 6 January", E.offerOn("Trip.com", "hs_a", "a", "2027-01-06", 3000), null);
-  check("Offer: the set menu is named", E.promosFor("Azure 80", "hs_a")[0].text.includes("set menu: 40% off for 1"), true);
+  check("Offer: the set menu to choose instead is named", E.promosFor("Azure 80", "hs_a")[0].more, "40% off a selected menu for 1, with at least 2 guests. Not on public holidays, Chinese New Year's Eve or Valentine's Day.");
+  check("Offer: 25 restaurants, 20 with something else to choose", E.MERCHANTS.filter((m) => /^tgg/.test(m.o || "")).length + " " + E.MERCHANTS.filter((m) => /^tgg/.test(m.o || "") && m.more).length, "25 20");
   check("Offer: nothing at other places", line(go({ place: "Sofi & Pasta", amount: 400 })), "citi best no offer");
   const paid = [T({ date: "2027-01-20", card: "hs_a", category: "dining", amount: 400, merchant: "Takano Ramen" }), T({ date: "2027-01-20", card: "hs_a", category: "dining", amount: 400, merchant: "Sofi & Pasta" })];
   const au = E.audit(paid, cfg).byId;
@@ -611,6 +612,12 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Winter: B's own Travel+, but A's comes first when A can pay", say(go({})), "hs_b, better hs_a");
   check("Winter: A's Travel+ also in B's phone -> picked", say(go({}, E.deepMerge(cfg, { cards: { hs_a: { suppCard: true } } }))), "hs_a");
   check("Winter: A pays with the lead card", say(go({ payer: "a" })), "hs_a");
+  // A's Travel+ goes into B's phone on 1 January.
+  const swap = E.deepMerge(cfg, { cards: { hs_a: { suppCard: true, suppFrom: "2027-01-01" } } });
+  check("Shared card from a date: not before it", say(go({ date: "2026-12-31" }, swap)) + " / " + say(go({ date: "2027-01-01" }, swap)), "hs_b, better hs_a / hs_a");
+  check("...then small bills still go to the best card", say(go({ date: "2027-01-02", amount: 200 }, swap)) + " " + say(go({ date: "2027-01-02", catId: "retail", amount: 200 }, swap)), "citi citi");
+  check("Winter: two for one at a hotel, no amount -> the lead card in B's phone", say(go({ place: "Garden Café (Conrad)", catId: "dining_hotel", amount: 0 }, swap)), "hs_a");
+  check("Winter: a plastic-only offer keeps B's own card, but A paying is better", say(go({ place: "Dab-Pa", amount: 700 }, swap)) + " / " + say(go({ place: "Takano Ramen", amount: 0 }, swap)), "hs_b, better hs_a / hs_b");
   check("Winter: nothing about the lead card under HK$500", say(go({ amount: 400 })), "citi");
   const done = E.audit([], cfg).state;
   E.markWinterDone(done, { hs_a: ["2027-01"] });
