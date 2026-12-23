@@ -13,6 +13,9 @@
   const pad = (n) => String(n).padStart(2, "0");
   const localToday = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
   const nowIso = () => new Date().toISOString();
+  // The day this version was built: build.js writes it, here for the main page and in config.js for the solo page.
+  const BUILT_ON = SOLO ? EMBED.builtOn : "__BUILT_ON__";
+  const rulesAsOf = () => (/^\d{4}-/.test(BUILT_ON) ? "Rules as of " + E.dayLabel(BUILT_ON) + " " + BUILT_ON.slice(0, 4) : "");
   const store = {
     get(k, d) { try { const v = localStorage.getItem("wc." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("wc." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable: fine */ } },
@@ -392,7 +395,7 @@
     const mode = rec.mode === "welcome" ? '<span class="mode-tag">Welcome bonus first</span>' : (rec.mode === "hsmonth" ? '<span class="mode-tag hs">Hang Seng month</span>' : (p.offer ? '<span class="mode-tag hs">Offer with this card</span>' : ""));
     const src = (sel.label ? sel.label + " · " : "") + cat.label + (sel.source === "claude" ? " · identified by Claude" : (sel.source === "user" ? " · saved in your list" : ""));
     // Notes that change what to do stay in view; the rest goes under "Why this card".
-    let notes = rec.notes.map((t) => ({ t, hot: /^(Welcome bonus first|You are behind)/.test(t) }));
+    let notes = rec.notes.map((t) => ({ t, hot: /^(Welcome bonus first|You are behind|Only if this Travel\+)/.test(t) }));
     if (sel.source === "claude" && sel.confidence < 0.5) notes.unshift({ t: "Claude isn't sure what this place is. Check the kind of place below if the advice looks wrong.", hot: true });
     if (SOLO) {
       // No spending data here: drop the progress figures and keep the rule.
@@ -671,6 +674,7 @@
     else if (a.kind === "card") act = '<div class="a-act"><button type="button" class="btn small" data-act="settings">Update cards</button></div>';
     else if (a.kind === "rent" && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="log-rent">Log the payment</button></div>';
     else if (a.kind === "points" && a.on && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="pt-seen" data-id="' + esc(a.id) + '" data-on="' + esc(a.on) + '">Got it</button></div>';
+    else if (a.kind === "ends" && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="ends-seen" data-ids="' + esc(a.ids.join(" ")) + '">Got it</button></div>';
     return '<div class="alert ' + a.level + '"><span class="dot" aria-hidden="true"></span><div>' + esc(a.text) + '</div><div class="a-sub">' + esc(a.sub || "") + "</div>" + act + "</div>";
   }
   // Thresholds: what is left to spend to unlock the reward, and by when. Caps: what can still earn the bonus rate,
@@ -790,7 +794,7 @@
     }).join("");
     const rh = ["a", "b"].map((p) => (nameOf(p) || (p === "a" ? "Person A" : "Person B")) + ": " + (RH_LABEL[(S.cfg.redHot[p] || {}).cat || ""] || "—")).join(" · ");
     return '<div class="cards-list">' + lines + "</div>" +
-      '<p class="hint">Red Hot Rewards 5X: ' + esc(rh) + ". Rates as checked in October 2026; the banks' terms decide in the end.</p>" +
+      '<p class="hint">Red Hot Rewards 5X: ' + esc(rh) + ". " + esc(rulesAsOf()) + "; the banks' terms decide in the end.</p>" +
       '<div><button type="button" class="btn small" data-act="settings">Edit cards and settings</button></div>';
   }
   function todoHtml(t) {
@@ -1042,7 +1046,7 @@
       '<label class="check" for="s-mb-a"><input type="checkbox" id="s-mb-a"' + (c.moneybackVip.a ? " checked" : "") + "> " + esc(nameOf("a") || "Person A") + " is a MoneyBack VIP</label>" +
       '<label class="check" for="s-mb-b"><input type="checkbox" id="s-mb-b"' + (c.moneybackVip.b ? " checked" : "") + "> " + esc(nameOf("b") || "Person B") + " is a MoneyBack VIP</label></fieldset>" +
       '<fieldset><legend>Planning</legend><div class="two"><label for="s-promoEnd">Hang Seng 5–7% promo ends<input type="date" id="s-promoEnd" value="' + esc(c.travelPlus.promoEnd) + '"></label>' +
-      '<label for="s-daily">Everyday spending per day (HK$)<input id="s-daily" enterkeyhint="done" inputmode="numeric" value="' + esc(c.dailySpend) + '"></label></div>' +
+      '<label for="s-daily">Everyday spending a day, each (HK$)<input id="s-daily" enterkeyhint="done" inputmode="numeric" value="' + esc(c.dailySpend) + '"></label></div>' +
       '<label class="check" for="s-monthMode"><input type="checkbox" id="s-monthMode"' + (c.travelPlus.monthMode !== false ? " checked" : "") + "> In promo months, put in-person spending on the Hang Seng to reach HK$6,000</label>" +
       '<label for="s-milesBase">Max Miles from other sources (MoneyHero, sign-up gifts)<input id="s-milesBase" enterkeyhint="done" inputmode="numeric" value="' + esc(c.miles.base || 0) + '"></label></fieldset>' +
       (ro ? '<p class="hint">Only people with Editor access can change these.</p>' : '<div class="form-actions"><button type="submit" class="btn primary">Save</button></div>') +
@@ -1070,7 +1074,7 @@
     const doc = {
       cards, redHot,
       moneybackVip: { a: v("s-mb-a").checked, b: v("s-mb-b").checked },
-      miles: Object.assign({}, raw.miles || {}, { base: parseInt(String(v("s-milesBase").value).replace(/[^0-9]/g, ""), 10) || 0, pending: Number(S.cfg.miles.pending) || 0 }),
+      miles: Object.assign({}, raw.miles || {}, { base: parseAmt(v("s-milesBase").value), pending: Number(S.cfg.miles.pending) || 0 }),
       updatedAt: nowIso(),
     };
     const tp = Object.assign({}, raw.travelPlus || {});
@@ -1154,7 +1158,7 @@
       : (S.sealed === "open" ? '<p class="hint">Extras unlocked: ' + esc(askLabel()) + " opens Signal" + (Object.keys(S.priv.links).length ? ", HeyMax links on the shops that have them" : "") + ".</p>" : "");
     const html =
       '<div class="cards-list">' + ids.map((id) => line(id, E.CARDS[id].kind === "easy" && rh ? "Red Hot " + rh.charAt(0).toUpperCase() + rh.slice(1) + " 5X" : "")).join("") + "</div>" +
-      '<p class="hint">Rules as of ' + esc(E.dayLabel(EMBED.builtOn || S.today)) + " " + esc((EMBED.builtOn || S.today).slice(0, 4)) + ". Updated when a card changes.</p>" +
+      '<p class="hint">' + esc(rulesAsOf()) + ". Updated when a card or an offer changes.</p>" +
       '<ul class="why"><li>Type the place. If it isn’t in the list, pick the kind of place.</li>' +
       "<li>This page doesn’t see your spending. If you’ve already spent a lot this month on the card it suggests, tap " + esc(askLabel()) + ".</li>" +
       (signalLink() ? "<li>" + esc(askLabel()) + " copies your question and opens the Signal chat: paste it and send.</li>" : "") +
@@ -1367,6 +1371,14 @@
     if (b.dataset.act === "pt-seen") {
       // A balance's expiry noted: quiet until that date (the next one still alerts).
       if (canWrite() && b.dataset.id && b.dataset.on) S.db.doc("points/" + b.dataset.id).update({ seenUntil: b.dataset.on }).then(() => toast("Noted.")).catch(writeError);
+      return;
+    }
+    if (b.dataset.act === "ends-seen") {
+      // The end of a rule or an offer noted: quiet from now on. Dates gone by are dropped from the list.
+      if (!canWrite() || !b.dataset.ids) return;
+      const kept = ((S.rawCfg || {}).seenEnds || []).filter((k) => String(k).split("@")[1] >= S.today);
+      const seenEnds = Array.from(new Set(kept.concat(b.dataset.ids.split(" ")))), ref = S.db.doc("config/main");
+      (S.cfgExists ? ref.update({ seenEnds }) : ref.set({ seenEnds })).then(() => toast("Noted.")).catch(writeError);
       return;
     }
     const id = b.dataset.id;

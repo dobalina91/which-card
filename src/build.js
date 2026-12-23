@@ -10,6 +10,9 @@ const crypto = require("crypto");
 const here = (f) => path.join(__dirname, f);
 const read = (f) => fs.readFileSync(here(f), "utf8");
 
+// The day of the build in Hong Kong (or TODAY=YYYY-MM-DD): both pages show it as "Rules as of".
+const builtOn = process.env.TODAY || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+
 function inline(html) {
   for (const [mark, file] of [["/*CSS*/", "style.css"], ["/*ENGINE*/", "engine.js"], ["/*APP*/", "app.js"]]) {
     if (!html.includes(mark)) throw new Error("Missing placeholder " + mark);
@@ -22,7 +25,8 @@ function inline(html) {
 
 // The main page: the artifact host adds the document skeleton.
 const shell = read("shell.html");
-const main = inline(shell);
+const main = inline(shell).replace('"__BUILT_ON__"', JSON.stringify(builtOn));
+if (main.includes("__BUILT_ON__")) throw new Error("The build date is not in the main page");
 fs.mkdirSync(here("dist"), { recursive: true });
 fs.writeFileSync(here("dist/index.html"), main);
 
@@ -31,7 +35,7 @@ fs.writeFileSync(here("dist/index.html"), main);
 const site = JSON.parse(read("site.json"));
 const sealed = fs.existsSync(here("sealed.json")) ? JSON.parse(read("sealed.json")) : null;
 if (sealed && !(sealed.v === 1 && sealed.salt && sealed.iv && sealed.ct && sealed.iter >= 100000)) throw new Error("sealed.json is not a sealed block");
-const embed = { mode: "solo", payer: site.payer === "a" ? "a" : "b", builtOn: site.builtOn, cfg: site.cfg, welcomeDone: site.welcomeDone || [], winterDone: site.winterDone || {}, sealed };
+const embed = { mode: "solo", payer: site.payer === "a" ? "a" : "b", builtOn, cfg: site.cfg, welcomeDone: site.welcomeDone || [], winterDone: site.winterDone || {}, sealed };
 const split = shell.indexOf('<div class="app">');
 const head = shell.slice(0, split).replace(/<style>[\s\S]*?<\/style>\n?/, '<link rel="stylesheet" href="app.css">\n');
 const scripts = shell.slice(shell.indexOf("<script>\n/*ENGINE*/"));
@@ -40,7 +44,7 @@ const body = shell.slice(split, shell.indexOf("<script>\n/*ENGINE*/")) +
 if (!scripts.includes("/*APP*/")) throw new Error("Unexpected shell layout");
 const configJs = "window.WC_EMBED = " + JSON.stringify(embed, null, 1) + ";\n";
 // The service worker's cache name changes with the content, so phones pick up every new version.
-const version = site.builtOn + "-" + crypto.createHash("sha256").update(read("style.css") + read("engine.js") + read("app.js") + configJs + shell).digest("hex").slice(0, 8);
+const version = builtOn + "-" + crypto.createHash("sha256").update(read("style.css") + read("engine.js") + read("app.js") + configJs + shell).digest("hex").slice(0, 8);
 const siteHtml = (
   '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +

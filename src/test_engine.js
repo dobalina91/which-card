@@ -640,5 +640,91 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Partner page: in a month marked done, shops go to the Citi", E.recommend({ payer: "b", date: "2026-12-15", catId: "retail", amount: 200, flags: {} }, st, cfg).pick.id, "citi");
 }
 
+
+// A Travel+ goal counts only while it can still be met: everyday spending (HK$200 a day each) over the days left, plus
+// the days since the last import, which say nothing yet.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), {
+    cards: { citi: { status: "active", approvedOn: "2026-10-26", suppCard: true },
+      hs_a: { status: "active", issuedOn: "2026-11-09", funRegistered: true, suppCard: true, suppFrom: "2027-01-01" },
+      hs_b: { status: "active", issuedOn: "2026-12-01", funRegistered: true } },
+  });
+  // Both welcome bonuses done in December.
+  const dec = [["hs_a", "a"], ["hs_b", "b"], ["citi", "a"]].map(([card, payer]) => T({ date: card === "citi" ? "2026-11-05" : "2026-12-10", card, payer, category: "retail", amount: 12000 }));
+  const imp = (o) => T(Object.assign({ card: "hs_a", category: "dining", source: "statement" }, o));
+  const state = (txns, c) => E.audit(dec.concat(txns), c || cfg).state;
+  const go = (txns, q, c) => E.recommend(Object.assign({ date: "2027-01-30", payer: "a", catId: "online_hk", amount: 800, flags: {} }, q), state(txns, c), c || cfg);
+  const onlyIf = (r) => (r.notes.find((x) => /^Only if this Travel\+/.test(x)) || "");
+  const why = (r, id, re) => r.opts.find((o) => o.id === id).why.some((x) => re.test(x));
+  const fresh = [imp({ date: "2027-01-29", amount: 1000 })];
+  let r = go(fresh);
+  check("Reach: HK$4,200 to go on 30 Jan, imports up to date -> the Red", r.pick.id + " " + E.pct(r.pick.net), "red_a 4%");
+  check("...the answer says why", r.notes.some((x) => /would need HK\$4,200 more by 31 Jan/.test(x)) + " " + why(r, "hs_a", /out of reach/), "true true");
+  check("...restaurants go to the Citi, for both", go(fresh, { catId: "dining" }).pick.id + " " + go(fresh, { catId: "dining", payer: "b" }).pick.id, "citi citi");
+  check("...the note is about the card in B's phone", go(fresh, { catId: "dining", payer: "b" }).notes.some((x) => /HK\$4,200 more/.test(x)), true);
+  check("...no line for bills of HK$500 or more on the first screen", E.bigBills("a", "2027-01-30", state(fresh), cfg), null);
+  r = go([imp({ date: "2027-01-29", amount: 5300 })]);
+  check("Reach: a bill that completes the goal counts to the last day", r.pick.id + " " + (r.pick.net > 0.3) + " " + JSON.stringify(onlyIf(r)), 'hs_a true ""');
+  r = go([imp({ date: "2027-01-10", amount: 3000 })], { date: "2027-01-12" });
+  check("Reach: early in the month, still on its way", r.pick.id + " " + JSON.stringify(onlyIf(r)), 'hs_a ""');
+  r = go([imp({ date: "2027-01-10", amount: 3000 })]);
+  check("Reach: 20 days not imported -> the Travel+, with what it must already have", r.pick.id + " " + /about HK\$4,800 this month \(HK\$3,000 recorded, imports up to 10 Jan\).*use the HSBC Red/.test(onlyIf(r)), "hs_a true");
+  r = go([]);
+  check("Reach: nothing recorded this month says the same", r.pick.id + " " + /about HK\$4,800 this month \(HK\$0 recorded\)/.test(onlyIf(r)), "hs_a true");
+  check("Reach: a bill logged by hand is not an import", /imports up to 10 Jan/.test(onlyIf(go([imp({ date: "2027-01-10", amount: 1000 }), T({ date: "2027-01-29", card: "hs_a", category: "dining", amount: 600, source: "manual" })]))), true);
+  check("Reach: B's spending goes to the card in her phone, not to both", go(fresh, { payer: "b", catId: "retail" }).pick.id, "citi");
+  // HK$60,000 over the whole period: only while it can still be met by 28 Feb.
+  const jan = imp({ date: "2027-01-05", amount: 34000 });
+  const tot = (date, txns) => Math.round(go(txns, { date, catId: "retail", amount: 1000 }).opts.find((o) => o.id === "hs_a").winter.value);
+  check("Reach: the HK$60,000 goal counts early on, not in the last days", tot("2027-02-03", [jan, imp({ date: "2027-02-02", amount: 12000 })]) + " / " + tot("2027-02-27", [jan, imp({ date: "2027-02-26", amount: 500 })]), "13 / 0");
+  const done = go([imp({ date: "2027-01-05", amount: 38000 }), imp({ date: "2027-01-29", amount: 600 })], { date: "2027-01-30" }, E.deepMerge(cfg, { hsWinter: { end: "2027-01-31" } }));
+  check("Reach: a full month with the HK$60,000 out of reach says the month is earned", why(done, "hs_a", /already earned/) + " " + done.pick.id + " " + done.notes.some((x) => /out of reach/.test(x)), "true red_a false");
+  // The partner's page: no spending, so the reason gives the condition instead of figures.
+  const solo = state([]);
+  solo.spendKnown = false;
+  for (const id of ["citi", "hs_a", "hs_b"]) solo.wel[id] = Number.MAX_SAFE_INTEGER;
+  r = E.recommend({ date: "2027-01-30", payer: "b", catId: "online_hk", amount: 800, flags: {} }, solo, cfg);
+  check("Reach: the partner's page keeps the lead card", r.pick.id + " " + JSON.stringify(onlyIf(r)), 'hs_a ""');
+  check("...with the condition, no figures it can't know", why(r, "hs_a", /if this card's bills of HK\$500 or more reach HK\$6,000 this month/) + " " + why(r, "hs_a", /HK\$0/), "true false");
+
+  // The 5% ends on 31 December. If it is extended, both fill the lead card's month while the Winter promo runs.
+  const at = (c, payer, date, amount, catId) => { const x = go([], { date, payer, amount, catId: catId || "dining" }, c); return x.pick.id + " " + E.pct(x.pick.net); };
+  check("5% ended: restaurants -> the Citi, the lead Travel+ from HK$500", at(cfg, "b", "2027-01-05", 300) + " / " + at(cfg, "b", "2027-01-05", 800).split(" ")[0], "citi 2% / hs_a");
+  const ext = E.deepMerge(cfg, { travelPlus: { promoEnd: "2027-12-31" } });
+  check("5% extended: B's restaurants go on the lead card in her phone", at(ext, "b", "2027-01-05", 300) + " / " + at(ext, "b", "2027-01-05", 800).split(" ")[0], "hs_a 5% / hs_a");
+  check("...shops abroad too", at(ext, "b", "2027-01-05", 400, "abroad_asia7").split(" ")[0], "hs_a");
+  check("...A's stay on his own card", at(ext, "a", "2027-01-05", 300), "hs_a 5%");
+  check("...after the Winter promo, B is back on her own card", at(ext, "b", "2027-03-05", 300), "hs_b 5%");
+  check("...without the lead card in her phone, her own", at(E.deepMerge(ext, { cards: { hs_a: { suppCard: false } } }), "b", "2027-01-05", 300), "hs_b 5%");
+  const late = go([imp({ date: "2027-03-30", amount: 1000 })], { date: "2027-03-31", amount: 300, catId: "dining" }, ext);
+  check("5% extended: a month out of reach doesn't count on it -> the Citi", late.pick.id + " " + late.monthMode, "citi false");
+}
+
+// Red Hot Rewards stop at the end of the registered year.
+{
+  const cfg = E.mergeConfig(null), st = E.audit([], cfg).state;
+  const home = (date) => E.pct(E.rateFor("easy_a", "home", { payer: "a", date, amount: 100, flags: {}, cfg, st }).net);
+  check("Red Hot: through the registered year, not after", home("2027-12-31") + " / " + home("2028-01-01"), "2.4% / 0.4%");
+}
+
+// What ends soon: the page warns two weeks ahead, once; the monthly check lists everything.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { travelGuru: { a: "go" }, cards: { hs_a: { status: "active", issuedOn: "2026-11-09", funRegistered: true } } });
+  const ends = (today, c) => E.status([], c || cfg, today).alerts.filter((a) => a.kind === "ends");
+  const keys = (g) => g.map((x) => x.on + ": " + x.items.map((i) => i.key.split("@")[0]).join("+")).join(" | ");
+  check("Ends soon: nothing 15 days before", ends("2026-12-16").length, 0);
+  const a = ends("2026-12-17");
+  check("Ends soon: one alert per date, 14 days before", a.length + " " + a[0].level + " " + a[0].text, "1 warn Ends on 31 Dec: the Travel+ 5–7%, Travel Guru's extra abroad, 4 offers");
+  check("Ends soon: the last day says today", /^Ends today: /.test(ends("2026-12-31")[0].text), true);
+  check("Ends soon: gone the day after", ends("2027-01-01").some((x) => /5–7%/.test(x.text)), false);
+  check("Ends soon: a single offer is named, for information", ends("2027-01-01").map((x) => x.level + " " + x.text).join(), "info Ends on 5 Jan: Trip.com codes (HK$180 off)");
+  check("Ends soon: \"Got it\" keeps it quiet", ends("2026-12-20", E.deepMerge(cfg, { seenEnds: a[0].ids })).length, 0);
+  check("Ends soon: a new end date warns again", ends("2027-12-20", E.deepMerge(cfg, { seenEnds: a[0].ids, travelPlus: { promoEnd: "2027-12-31" } })).some((x) => /5–7%/.test(x.text)), true);
+  check("Ends soon: only what these two use", /Guru/.test(ends("2026-12-17", E.deepMerge(cfg, { travelGuru: { a: "" } }))[0].text), false);
+  check("Ends soon: Red Hot early enough to register again", ends("2027-11-17").map((x) => x.text).join() + " / " + ends("2027-11-15").length, "Ends on 31 Dec: Red Hot Rewards 5X / 0");
+  check("Monthly check: everything that ends within 45 days", keys(E.endsSoon("2027-01-20", null, 45)) + " | " + keys(E.endsSoon("2026-12-23", null, 45)), "2027-02-28: winter+offers | 2026-12-31: hs5+guru+offers | 2027-01-05: offers");
+  check("Every offer with an end date has a name for the list", E.PROMOS.filter((p) => p.until && !p.n && !p.title).length, 0);
+}
+
 console.log("\n" + (n - fails) + "/" + n + " passed");
 process.exit(fails ? 1 : 0);

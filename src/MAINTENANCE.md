@@ -28,8 +28,9 @@ those extras.
 | `engine.js` | The rules: cards, merchants, rates, caps, welcome bonuses, the default card, points, HeyMax. No DOM. |
 | `app.js`, `style.css`, `shell.html` | The page. `shell.html` holds the markup; the build fills it in. |
 | `test_engine.js` | Scenario tests for the rules: `node test_engine.js` must pass before any publish. |
-| `build.js` | Builds `dist/index.html` (main page) and the partner's site (`dist-site/`, or `SITE_OUT=<folder>`). |
-| `site.json` | The partner's card states (`cfg`), `builtOn` (date the rules were last checked), `welcomeDone`, `winterDone`. |
+| `build.js` | Builds `dist/index.html` (main page) and the partner's site (`dist-site/`, or `SITE_OUT=<folder>`), and stamps the day of the build in Hong Kong on both ("Rules as of"). |
+| `ends.js` | `node ends.js` prints what ends within 45 days or just ended, for the monthly check. |
+| `site.json` | The partner's card states (`cfg`), `welcomeDone`, `winterDone`. |
 | `snapshot.js` | `node snapshot.js <store export> > <scratch>/private.json` builds the partner page's extras from a small export of the store (`config/main`, the rent and `claimedMiles` transactions, the partner's `points`: see "Keeping the partner's page in step"). Keep both outside the repository. |
 | `seal.js`, `sealed.json` | `node seal.js <scratch>/private.json` writes `sealed.json`, only when the code or the extras changed. Delete `private.json` afterwards. |
 | `sw.js` | The partner page's offline service worker (its cache name changes with every build). |
@@ -69,7 +70,7 @@ the page then stops giving bills of HK$500+ a share of that month's goals. Updat
 reaches HK$12,000 with HK$6,000 of local dining or online on a card (the main page's Winter meter shows it). It also
 stops the page from asking for the lead Travel+ (`hsWinter.lead`) that month.
 `hsWinter.bank` is an amount: it stays in the store, never in `site.json`.
-Set `builtOn` to the day of the check. Then refresh the sealed extras (names, Signal and HeyMax links, balances the
+The build stamps its own date. Then refresh the sealed extras (names, Signal and HeyMax links, balances the
 partner may use: `points` docs whose `users` include `"b"`, and the confirmed Max Miles). `snapshot.js` needs only a
 small part of the store, so never export every transaction. In a scratch folder outside the repository, write
 `config/main.json` (the `config/main` document, copied exactly), `txns/<id>.json` for the rent payments (`category`
@@ -101,7 +102,8 @@ the owner asks, not on a schedule, by the import script kept in the app's databa
 import skill runs it). HSBC's e-mails in the owner's "Banking" Gmail label cover card-not-present payments only
 (online, in apps), so they are a stopgap until the statement. Skip card-verification charges (HK$1 when
 a card is linked to an app such as HeyMax) and their refunds; a return cancels its purchase; `DCC FEE` lines are left
-to the engine (the category carries the 1%). `AlipayHK*NUCC` is AlipayHK paying in mainland China, charged in HK$
+to the engine (the category carries the 1%). The script writes `source: "statement"` on what it imports: the advice takes
+a Travel+ as fully recorded up to its last such purchase (`importedTo`, see rule 15), so keep that value. `AlipayHK*NUCC` is AlipayHK paying in mainland China, charged in HK$
 (`wallet_buy`); `ALP*` or `Alipay*` lines from China are the card used in mainland Alipay, in yuan (`abroad_asia7`).
 Pending lines may already be in (note "Pending on …"): when the posted line arrives, update that expense (the HK$
 of a foreign-currency one was estimated) instead of adding a second one with the same card, date and merchant.
@@ -114,16 +116,29 @@ in `HEYMAX`), and Trip Coins too.
 
 ## Monthly check of the rules (1st of each month)
 
-Re-verify each rule below against the bank's own page first, then recent articles (MoneyHero, Flyformiles,
-MoneySmart, Miss Card, HK01). Change `engine.js` only when the bank's page, or two independent recent sources,
-confirm the change; otherwise report it as "to watch". Add or adjust a test for every change.
+Run `node ends.js` in `src/` first: it prints the rules and offers that end within 45 days, or ended in the last 45.
+
+- **January, April, July and October:** re-verify the whole list below.
+- **The other months:** only what `ends.js` prints, plus anything the last report left "to watch". Extended or renewed:
+  move the end date. Ended for good: remove the offer; a rule stops by itself on its date.
+
+`ends.js` and the main page's "Ends on…" alert only know the end dates written in `engine.js` (`until` in `PROMOS`,
+`promoEnd`, `travelGuruEnd`, `redHotEnd`, `hsWinter.end`). When a bank's page gives a rule or an offer an end date, write
+it there: without it, nothing warns. A new dated rule also goes in `endsSoon` (`engine.js`) and in `RULE` (`ends.js`).
+
+Look at the bank's own page first, then recent articles (MoneyHero, Flyformiles, MoneySmart, Miss Card, HK01). Change
+`engine.js` only when the bank's page, or two independent recent sources, confirm the change; otherwise report it as "to
+watch". Add or adjust a test for every change.
 
 1. **HSBC Red** (hsbc.com.hk/credit-cards/products/red/): 4% online on the first HK$10,000 a month, then 0.4%;
    8% at the designated merchants on the first HK$1,250 a month (list in `MERCHANTS`, "Red 8%"); e-wallet payments
    (AlipayHK, WeChat Pay, PayMe) excluded from 4%; 1.95% foreign-currency fee; 1% fee on HKD bills from overseas merchants.
    Open question: one article (HK01, Oct 2026) says the Red earns 4% on Taobao paid through AlipayHK; not tested yet.
 2. **HSBC Red Hot Rewards of Your Choice** (hsbc.com.hk/credit-cards/rewards/your-choice/): 5X (2% extra) up to
-   HK$100,000 a year; the Home list of merchants (in `MERCHANTS`).
+   HK$100,000 a year; the Home list of merchants (in `MERCHANTS`). HSBC runs it by calendar year and asks everyone to
+   register again, even to keep the same category (for 2027: 23 Nov to 6 Dec 2026, done for both). `redHotEnd` is the end
+   of the registered year: the extra stops there, and the page warns 45 days ahead. Move it only once both have
+   registered again. The 2027 merchant list marks its new shops with an asterisk.
 3. **HSBC easy / MoneyBack**: MoneyBack points at PARKnSHOP, Fortress, Watsons; member-day offers (`PROMOS`).
    PARKnSHOP's store brands (TASTE, FUSION, International, GOURMET, GREAT FOOD HALL, food le parc) and Wellcome's
    (Market Place/Jasons, Oliver's) carry `g` (their chain) in `MERCHANTS`: a test checks that each is advised exactly
@@ -134,7 +149,8 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
 5. **Hang Seng Travel+** (hangseng.com): +FUN Dollars 5% at restaurants and abroad, 7% in the Asian destinations,
    after HK$6,000 a month, extra capped at HK$500 a month, promotion end date (`travelPlus.promoEnd`); welcome
    HK$700 +FUN for HK$5,000 in 60 days. On 22 Dec 2026 the card's page still ended the 5% on 31 Dec 2026, with no word
-   on 2027. Each Travel+ can also sit in the other person's phone wallet
+   on 2027. If it is extended, change `promoEnd` in `engine.js` (both pages follow) and find out whether each card must be
+   registered again (`funRegistered`). Each Travel+ can also sit in the other person's phone wallet
    (`cards.hs_a.suppCard`, `cards.hs_b.suppCard`, ticked in Cards and settings): the advice then weighs both cards for
    that payer, and a welcome window that pushes all spending takes the HK$6,000 month as reached for its own card only.
 6. **Hong Kong Tramways**: HK$2.30 with a Visa card, HK$3.30 otherwise (`CATS.tram`).
@@ -166,7 +182,7 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
     KFC, Pizza Hut, PHD).
 13. **HSBC Travel Guru** (redhotoffers.hsbc.com.hk, Travel Guru): extra RewardCash in shops abroad (GO 3%, GING 4%,
     GURU 6%; caps $500, $1,200, $2,200) once HK$8,000 is spent within 3 consecutive months; offer period to
-    `travelGuruEnd` (31 Dec 2026). Members per person in `config/main.travelGuru`.
+    `travelGuruEnd` (31 Dec 2026; the terms read on 23 Dec 2026 say nothing on 2027). Members per person in `config/main.travelGuru`.
 14. **PayMe top-ups** (payme.hsbc.com.hk): free with an HSBC credit card, up to HK$5,000 a month; other cards pay
     PayMe 1.2%, up to HK$1,000 a month (`CATS.payme`). Like every top-up, they never count toward a welcome offer.
 15. **Hang Seng Winter Spending Rewards** (hangseng.com/cms/emkt/pmo/grp05/p52/eng/index.html, until 28 Feb 2027):
@@ -175,11 +191,16 @@ confirm the change; otherwise report it as "to watch". Add or adjust a test for 
     period pays $800 (`HS_WINTER`). Terms read on 13 Dec 2026: hotels count, restaurants inside hotels are not local
     dining, split transactions are excluded, rewards arrive by the end of May 2027. The advice gives each bill its share
     of the goals (`hsWinterValue`), fills the `lead` card's month first, and names the Travel+ for bills of HK$500+ when
-    no amount is typed. `config/main.hsWinter.bank` holds the total read in the Hang Seng app
+    no amount is typed. A goal counts only while it can still be met (`reach`): what is left to spend, against everyday
+    spending (`dailySpend` a day for each person whose Travel+ it is) over the days left. Purchases are imported a week
+    or two late, so the days after the last import (`importedTo`) count as unknown, not as zero: the page then keeps the
+    Travel+ and says how much it must already have. The partner's page sees no spending, so its goals always stay open.
+    The HK$6,000 month of the 5% follows the same test. `config/main.hsWinter.bank` holds the total read in the Hang Seng app
     (`{ hs_a: { on, total } }`): update it from a screenshot of the promo's page. Remove the promo after 28 Feb.
     From 1 Jan 2027 the partner's phone holds A's Travel+ instead of her own (`suppFrom`), so that both fill one card.
-    If Hang Seng extends the 5% into 2027, make the partner's advice use that card for it too (`hsFor` prefers her own).
+    Until the promo ends, `hsFor` gives both people the lead card when it is in their phone, for the 5% too if Hang Seng
+    extends it.
     After 28 Feb, ask whether she switches back (`suppCard` false in both places).
 
-After the check, sync the partner's settings (above), set `builtOn`, test, build and publish both pages, even when no
-rule changed (the date on the partner's page shows the check happened).
+After the check, sync the partner's settings (above), test, build and publish both pages, even when no rule changed (the
+"Rules as of" date shows the check happened).
