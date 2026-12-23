@@ -119,7 +119,7 @@ in `HEYMAX`), and Trip Coins too.
 Run `node ends.js` in `src/` first: it prints the rules and offers that end within 45 days, or ended in the last 45.
 
 - **January, April, July and October:** re-verify the whole list below.
-- **The other months:** only what `ends.js` prints, plus anything the last report left "to watch". Extended or renewed:
+- **The other months:** only what `ends.js` prints, plus the rules that carry a "To watch" note below. Extended or renewed:
   move the end date. Ended for good: remove the offer; a rule stops by itself on its date.
 
 `ends.js` and the main page's "Ends on…" alert only know the end dates written in `engine.js` (`until` in `PROMOS`,
@@ -127,8 +127,9 @@ Run `node ends.js` in `src/` first: it prints the rules and offers that end with
 it there: without it, nothing warns. A new dated rule also goes in `endsSoon` (`engine.js`) and in `RULE` (`ends.js`).
 
 Look at the bank's own page first, then recent articles (MoneyHero, Flyformiles, MoneySmart, Miss Card, HK01). Change
-`engine.js` only when the bank's page, or two independent recent sources, confirm the change; otherwise report it as "to
-watch". Add or adjust a test for every change.
+`engine.js` only when the bank's page, or two independent recent sources, confirm the change; otherwise report it and add
+"To watch (date): …" under its rule here, so that the next check sees it; take the note out once it is settled. Add or
+adjust a test for every change.
 
 1. **HSBC Red** (hsbc.com.hk/credit-cards/products/red/): 4% online on the first HK$10,000 a month, then 0.4%;
    8% at the designated merchants on the first HK$1,250 a month (list in `MERCHANTS`, "Red 8%"); e-wallet payments
