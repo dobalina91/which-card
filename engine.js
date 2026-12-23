@@ -8,6 +8,7 @@
   const addDays = (s, n) => new Date((dnum(s) + n) * DAY).toISOString().slice(0, 10);
   const ym = (s) => String(s).slice(0, 7);
   const yr = (s) => String(s).slice(0, 4);
+  const monthEnd = (s) => addDays(addDays(ym(s) + "-28", 4).slice(0, 8) + "01", -1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dayLabel = (s) => (s ? Number(s.slice(8, 10)) + " " + MONTHS[Number(s.slice(5, 7)) - 1] : "");
   const monthLabel = (m) => MONTHS[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
@@ -508,9 +509,10 @@
   // An offer applies to the places that carry its `id` (`o` in MERCHANTS) or whose name contains one of `m`.
   // `save` is what the card takes off the bill: steps of [smallest bill, HK$ off], or 0.5 for two for one. The advice
   // then weighs that saving, so the card is picked for it (offerOn). `plastic`: only the card itself gets it, not a phone.
-  // `title` lists the offer and its places on the first screen (offerList).
+  // `title` lists the offer and its places on the first screen (offerList). `n` names an offer with an end date in the
+  // list of what ends soon (endsSoon); the title does when there is no `n`.
   const TWO_FOR_ONE = "Buy 1 get 1 free at hotels", BOOK = " Book from the offer's page in the Hang Seng app and pay with the Travel+.";
-  const tgg = (min, off) => ({ id: "tgg" + off, card: "hs", plastic: 1, save: [[min, off]], title: hkd(off) + " off from " + hkd(min) + ", plastic card only",
+  const tgg = (min, off) => ({ id: "tgg" + off, n: "Taste Gourmet restaurants", card: "hs", plastic: 1, save: [[min, off]], title: hkd(off) + " off from " + hkd(min) + ", plastic card only",
     text: hkd(off) + " off a bill of " + hkd(min) + " or more, any day. Pay the whole bill with the plastic Travel+: Google Pay and Apple Pay don't count. The monthly quota is limited, so ask before ordering. New members of the TGG app get 100 points, once.",
     moreNote: "Not on public holidays, Chinese New Year's Eve or Valentine's Day.", until: "2027-04-30" });
   const PROMOS = [
@@ -524,13 +526,13 @@
     // Taste Gourmet Group (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html).
     tgg(800, 80), tgg(550, 65), tgg(300, 35),
     // Trip.com codes (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html).
-    { id: "trip180", card: "hs", save: [[2000, 180]], title: "HK$180 off from HK$2,000", text: "HK$180 off a hotel, or a flight to or from Hong Kong, of HK$2,000 or more before taxes. Codes: HASEHOTEL180W, HASEFLIGHT180W (flight + hotel: HK$200 with HASEBUNDLE200W). Pay with the Travel+ itself, not Google Pay or Apple Pay, and without Trip Coins. HeyMax may not pay its miles on a booking made with a bank code. The weekly quota renews on Wednesdays at 00:00, Hong Kong time.", until: "2027-01-05" },
-    { m: ["mainland china", "thailand china", "shenzhen", "深圳", "nanshan", "macau", "wechat"], card: "hs", text: "WeChat Pay HK with the Travel+ linked in it: HK$20 off a payment of HK$200 or more (first time the card is linked), and a HK$10 voucher for a mainland or Macau payment of HK$150 or more (one a day, 5 in all). In Nanshan, Shenzhen: a HK$10 voucher a day, released at 10:00 and 16:00, for payments of HK$100 or more.", until: "2027-02-28" },
-    { m: ["mcdonald"], card: "red", text: "McDonald's: a single payment of HK$30 or more on the Red earns Reward+ stamps, up to $30 RewardCash a month.", until: "2026-12-31" },
+    { id: "trip180", n: "Trip.com codes (HK$180 off)", card: "hs", save: [[2000, 180]], title: "HK$180 off from HK$2,000", text: "HK$180 off a hotel, or a flight to or from Hong Kong, of HK$2,000 or more before taxes. Codes: HASEHOTEL180W, HASEFLIGHT180W (flight + hotel: HK$200 with HASEBUNDLE200W). Pay with the Travel+ itself, not Google Pay or Apple Pay, and without Trip Coins. HeyMax may not pay its miles on a booking made with a bank code. The weekly quota renews on Wednesdays at 00:00, Hong Kong time.", until: "2027-01-05" },
+    { m: ["mainland china", "thailand china", "shenzhen", "深圳", "nanshan", "macau", "wechat"], n: "WeChat Pay HK vouchers", card: "hs", text: "WeChat Pay HK with the Travel+ linked in it: HK$20 off a payment of HK$200 or more (first time the card is linked), and a HK$10 voucher for a mainland or Macau payment of HK$150 or more (one a day, 5 in all). In Nanshan, Shenzhen: a HK$10 voucher a day, released at 10:00 and 16:00, for payments of HK$100 or more.", until: "2027-02-28" },
+    { m: ["mcdonald"], n: "McDonald's", card: "red", text: "McDonald's: a single payment of HK$30 or more on the Red earns Reward+ stamps, up to $30 RewardCash a month.", until: "2026-12-31" },
     { m: ["hk express"], card: "red", text: "HK Express flights: buy in-flight food for HK$30 or more with the physical Red card and get a free drink.", until: "" },
-    { m: ["trip.com", "tripcom"], card: "hs", text: "Trip.com with the Hang Seng Travel+: 5% off hotels and 1.5% off flights.", until: "2026-12-31" },
-    { m: ["expedia", "hotels.com"], card: "hs", text: "Expedia and Hotels.com with the Hang Seng Travel+: up to 8% off hotels with the card's promo code.", until: "2026-12-31" },
-    { m: ["starbucks"], card: "hs", text: "Starbucks at Hong Kong airport: drink and food combo for HK$10 with the physical Travel+ card.", until: "2026-12-31" },
+    { m: ["trip.com", "tripcom"], n: "Trip.com 5% off", card: "hs", text: "Trip.com with the Hang Seng Travel+: 5% off hotels and 1.5% off flights.", until: "2026-12-31" },
+    { m: ["expedia", "hotels.com"], n: "Expedia and Hotels.com", card: "hs", text: "Expedia and Hotels.com with the Hang Seng Travel+: up to 8% off hotels with the card's promo code.", until: "2026-12-31" },
+    { m: ["starbucks"], n: "Starbucks at the airport", card: "hs", text: "Starbucks at Hong Kong airport: drink and food combo for HK$10 with the physical Travel+ card.", until: "2026-12-31" },
     { m: ["parknshop", "watsons", "fortress"], card: "easy", text: "MoneyBack member days: up to 8% off at PARKnSHOP and Watsons, 5% at Fortress, above a minimum spend.", until: "" },
     // Tips are facts about paying there, not offers.
     { m: ["taobao", "tmall"], tip: 1, text: "Paying from the AlipayHK balance or a linked bank account costs 1% instead of 1.5%, but earns no card rewards.", until: "" },
@@ -553,6 +555,9 @@
       citiplus: { status: "active" },
     },
     redHot: { a: { cat: "home", since: "2026-10-12" }, b: { cat: "home", since: "2026-10-12" } },
+    // HSBC asks everyone to register again each year, even to keep the same category (for 2027: 23 Nov to 6 Dec 2026,
+    // done). Move this date only once both have registered for the next year.
+    redHotEnd: "2027-12-31",
     moneybackVip: { a: false, b: false },
     travelPlus: { promoEnd: "2026-12-31", monthTarget: 6000, extraCap: 500, monthMode: true },
     // Hang Seng Winter Spending Rewards (see HS_WINTER): each card's registration day, "" when not registered.
@@ -567,6 +572,7 @@
       hs_a: { target: 5000, days: 60, reward: "$700 +FUN Dollars", spend: "all" },
       hs_b: { target: 5000, days: 60, reward: "$700 +FUN Dollars", spend: "all" },
     },
+    // Everyday spending in HK$ a day, per person: what a bonus can count on for the days still to come.
     dailySpend: 200,
     // Each person's phone wallet, for the "default card" line ("" = generic wording).
     wallets: { a: "", b: "" },
@@ -703,6 +709,7 @@
     const r = cfg.redHot && cfg.redHot[person];
     if (!r || !r.cat) return false;
     if (r.since && date && date < r.since) return false;
+    if (cfg.redHotEnd && date && date > cfg.redHotEnd) return false;
     if (r.cat === "home") return cat.redhot === "home";
     if (r.cat === "shopping") return cat.redhot === "shopping";
     if (r.cat === "dining") return !!cat.dining && !cat.hotel;
@@ -742,6 +749,27 @@
   const DINING_HS = { target: 8000, days: 60, reward: "$1,200 +FUN Dollars", spend: "dining" };
   const diningWelcome = (catId) => { const c = CATS[catId]; return welcomeEligible(catId) && !!c.dining && !c.hotel && !c.online && c.group === "hk"; };
   const welcomeCounts = (w, catId) => (w.spend === "dining" ? diningWelcome(catId) : welcomeEligible(catId));
+  // Can a Travel+ goal still be met by `end` with `left` HK$ to go? Counted at everyday spending: cfg.dailySpend a day
+  // for each person whose Travel+ it is (hsFor; their other one only takes over once that card's Winter month is full,
+  // so nobody's spending counts twice). "yes": the days still to come are enough. "maybe": only if purchases not
+  // recorded yet already cover part of it. "no": not even then. Purchases are imported a week or two late, so a low total
+  // says nothing about the days after the last one imported (st.importedTo). The partner's page has no spending at all:
+  // there a goal stays possible all period long. `since`: the day before the period starts. `short`: what those missing
+  // purchases must already add up to.
+  function reach(cardId, left, since, end, date, st, cfg) {
+    const c = cfg.cards[cardId] || {}, perDay = Number(cfg.dailySpend) || 200;
+    const full = (id) => { const u = st.hsWinter(id, ym(date)); return u.spend >= HS_WINTER.tiers[1][0] && u.dinOn >= HS_WINTER.dinOn[0]; };
+    const spendable = (from) => ["a", "b"].reduce((sum, p) => {
+      const main = hsFor(p, cfg, end);
+      if (!usableBy(cardId, p, cfg, end) || (main !== cardId && !full(main))) return sum;
+      const start = CARDS[cardId].holder !== p && c.suppFrom ? addDays(c.suppFrom, -1) : "";
+      return sum + Math.max(0, dnum(end) - dnum(start > from ? start : from)) * perDay;
+    }, 0);
+    const ahead = spendable(date);
+    if (left <= ahead) return { ok: "yes", short: 0 };
+    const known = (st.importedTo && st.importedTo[cardId]) || "", last = known > since ? known : since;
+    return { ok: left <= spendable(last < date ? last : date) ? "maybe" : "no", short: left - ahead };
+  }
   // Hang Seng Winter Spending Rewards (registered principal cards, until 28 Feb 2027): single bills of HK$500 or more
   // count from the registration day. Each calendar month, HK$6,000 pays $100 +FUN Dollars and HK$12,000 $400;
   // HK$6,000 of local dining or online in that month adds $200 (at most $600 a month); HK$60,000 over the whole period
@@ -750,11 +778,13 @@
   const HS_WINTER = { minTxn: 500, tiers: [[6000, 100], [12000, 400]], dinOn: [6000, 200], monthCap: 600, total: [60000, 800] };
   const hswDinOn = (cat) => (!!cat.dining && !cat.hotel && cat.group === "hk") || !!cat.online;
   // What one bill on a registered Travel+ adds to the Winter promo, in HK$. `exact` (the review of past spending) counts
-  // only the rewards the bill unlocks outright. The advice also gives a bill its share of a goal the month is on its
-  // way to, as if the month will get there: $100 spread over the first HK$6,000, $200 over the first HK$6,000 of local
-  // dining or online, $300 over the second HK$6,000 once the bill takes the month to HK$9,000, and $800 over HK$60,000
-  // once the bill takes the total to HK$45,000 (not on the partner's page, which can't see the total). A bill that
-  // unlocks a reward outright counts that whole reward when it is more than its share.
+  // only the rewards the bill unlocks outright. The advice also gives a bill its share of a goal the month can still
+  // meet (see reach): $100 spread over the first HK$6,000, $200 over the first HK$6,000 of local dining or online, $300
+  // over the second HK$6,000 once the bill takes the month to HK$9,000, and $800 over HK$60,000 once the bill takes the
+  // total to HK$45,000 (not on the partner's page, which can't see the total). A bill that unlocks a reward outright
+  // counts that whole reward when it is more than its share. Also returned, for the advice's notes: `unsure`, the part of
+  // the value that rests on purchases not recorded yet, with `need`, what the card must already have this month for it;
+  // `lost`, the shares left out because their goal is out of reach, with `left`, what that goal still needs.
   function hsWinterValue(cardId, catId, ctx) {
     const hw = ctx.cfg.hsWinter, reg = hw && hw.regOn && hw.regOn[cardId];
     const date = ctx.date, amt = ctx.amount > 0 ? Number(ctx.amount) : 0;
@@ -771,24 +801,46 @@
     const dinR = (s, e) => (s >= t1 && e >= d1 ? rd : 0);
     const share = (lo, hi, a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a)); // the part of [a, b) inside [lo, hi)
     let vTier = tier(s1) - tier(s0), vDin = dinR(s1, e1) - dinR(s0, e0), vTot = (T1 >= T ? RT : 0) - (T0 >= T ? RT : 0);
+    const seen = ctx.st.spendKnown !== false;
+    const end = monthEnd(date) < hw.end ? monthEnd(date) : hw.end;
+    let unsure = 0, need = 0, lost = 0, left = 0;
     if (!ctx.exact && !h) {
-      let spread = share(0, t1, s0, s1) * r1 / t1;
-      if (s1 >= (t1 + t2) / 2) spread += share(t1, t2, s0, s1) * (r2 - r1) / (t2 - t1);
+      const before = addDays(ym(date) + "-01", -1), since = reg > before ? addDays(reg, -1) : before;
+      const goal = (v, togo, from, to) => {
+        if (!(v > 0)) return 0;
+        const r = reach(cardId, togo, from, to, date, ctx.st, ctx.cfg), monthly = to === end && from === since;
+        if (r.ok === "maybe") unsure += v;
+        // The notes speak of the month only: the whole-period goal just counts or doesn't.
+        if (r.ok === "maybe" && monthly) need = need ? Math.min(need, s0 + r.short) : s0 + r.short;
+        if (r.ok === "no" && monthly) { lost += v; left = left ? Math.min(left, togo) : togo; }
+        return r.ok === "no" ? 0 : v;
+      };
+      let spread = goal(share(0, t1, s0, s1) * r1 / t1, t1 - s1, since, end);
+      if (s1 >= (t1 + t2) / 2) spread += goal(share(t1, t2, s0, s1) * (r2 - r1) / (t2 - t1), t2 - s1, since, end);
       vTier = Math.max(vTier, spread);
-      if (din) vDin = Math.max(vDin, share(0, d1, e0, e1) * rd / d1);
-      if (ctx.st.spendKnown !== false && T1 >= T * 0.75) vTot = Math.max(vTot, share(0, T, T0, T1) * RT / T);
+      if (din) vDin = Math.max(vDin, goal(share(0, d1, e0, e1) * rd / d1, Math.max(d1 - e1, t1 - s1), since, end));
+      if (seen && T1 >= T * 0.75) {
+        const b = hw.bank && hw.bank[cardId];
+        vTot = Math.max(vTot, goal(share(0, T, T0, T1) * RT / T, T - T1, b && b.on > reg ? b.on : addDays(reg, -1), hw.end));
+      }
     }
     const value = vTier + vDin + vTot;
     const month = s0 >= t2 && dinR(s0, e0) ? "this month's $" + W.monthCap + " already earned" :
+      !seen ? "if this card's bills of " + hkd(W.minTxn) + " or more reach " + hkd(t1) + " this month" :
       "this card's month " + hkd(s0) + " → " + hkd(s1) + (din ? ", local dining or online " + hkd(e0) + " → " + hkd(e1) : "");
-    return { value, why: "Winter promo: " + (value >= 1 ? "about " + hkd(value) + " in +FUN Dollars (" + month + ")" : month) };
+    const why = value >= 1 ? "about " + hkd(value) + " in +FUN Dollars (" + month + ")" :
+      lost >= 1 ? hkd(left) + " more by " + dayLabel(end) + " is out of reach, so nothing for this bill" : month;
+    return { value, why: "Winter promo: " + why, unsure: Math.min(unsure, value), need, lost, left, spent: s0, end };
   }
-  // This card's month still has a reward to earn from a bill of this kind.
-  function hsWinterOpen(cardId, catId, date, st, cfg) {
+  // This card's month still has a reward to earn from a bill of this kind, and can still get there.
+  function hsWinterOpen(cardId, catId, date, st, cfg, amt) {
     const hw = cfg.hsWinter, reg = hw && hw.regOn && hw.regOn[cardId];
     if (!reg || date < reg || date > hw.end || !cardActive(cardId, cfg, date) || !welcomeEligible(catId)) return false;
-    const u = st.hsWinter(cardId, ym(date));
-    return u.spend < HS_WINTER.tiers[1][0] || (hswDinOn(CATS[catId]) && u.dinOn < HS_WINTER.dinOn[0]);
+    const u = st.hsWinter(cardId, ym(date)), [t1] = HS_WINTER.tiers[0], [t2] = HS_WINTER.tiers[1], [d1] = HS_WINTER.dinOn;
+    const end = monthEnd(date) < hw.end ? monthEnd(date) : hw.end, bill = amt || HS_WINTER.minTxn;
+    const can = (togo) => reach(cardId, togo - bill, addDays(ym(date) + "-01", -1), end, date, st, cfg).ok !== "no";
+    return (u.spend < t2 && can((u.spend < t1 ? t1 : t2) - u.spend)) ||
+      (hswDinOn(CATS[catId]) && u.dinOn < d1 && can(Math.max(d1 - u.dinOn, t1 - u.spend)));
   }
   // The period total read in the Hang Seng app replaces a lower one here (bills not recorded yet); later bills add to it.
   // Applied once per card, at the first bill after that day or at the end of the list.
@@ -810,9 +862,13 @@
       h[m] = { spend: Math.max(cur.spend, HS_WINTER.tiers[1][0]), extra: cur.extra };
     }
   }
-  // The Travel+ a person pays with: their own once active, else the other one if it is in their phone wallet.
+  // The Travel+ a person pays with: their own once active, else the other one if it is in their phone wallet. While the
+  // Winter promo runs, its lead card comes before their own when it is in their phone: the HK$6,000 month of the 5% then
+  // fills on the same card as the promo's.
   function hsFor(payer, cfg, date) {
     const own = payer === "a" ? "hs_a" : "hs_b", other = payer === "a" ? "hs_b" : "hs_a";
+    const hw = cfg.hsWinter, reg = (hw && hw.lead === other && hw.regOn && hw.regOn[other]) || "";
+    if (reg && date >= reg && date <= hw.end && usableBy(other, payer, cfg, date)) return other;
     return !usableBy(own, payer, cfg, date) && usableBy(other, payer, cfg, date) ? other : own;
   }
 
@@ -823,7 +879,7 @@
     const cfg = ctx.cfg, st = ctx.st, date = ctx.date;
     const amt = ctx.amount > 0 ? Number(ctx.amount) : 0;
     const flags = ctx.flags || {};
-    let rebate = 0, fee = 0, cap = null;
+    let rebate = 0, fee = 0, cap = null, winter = null;
     const why = [];
     const feeFor = (feeOnCbf) => (cat.fx ? 0.0195 : (cat.cbf ? feeOnCbf : 0));
     switch (def.kind) {
@@ -890,6 +946,7 @@
         const bonus = hsBonus(cat);
         const promo = !!c.funRegistered && date <= cfg.travelPlus.promoEnd;
         const mo = st.hsMonth(cardId, ym(date));
+        const now = st.spendKnown === false ? "" : " (now " + hkd(mo.spend) + ")";
         if (bonus && promo) {
           const qualified = (ctx.assumeHs && (!ctx.hsAssumed || ctx.hsAssumed === cardId)) || mo.spend >= cfg.travelPlus.monthTarget;
           if (qualified) {
@@ -897,9 +954,9 @@
             const extraRate = bonus - 0.004;
             rebate += amt ? Math.min(extraRate * amt, extraLeft) / amt : (extraLeft > 0 ? extraRate : 0);
             why.push(pct(bonus) + " +FUN Dollars " + (cat.abroad ? "on foreign-currency shopping" : "on restaurants") +
-              (mo.spend >= cfg.travelPlus.monthTarget ? "" : " once this card reaches " + hkd(cfg.travelPlus.monthTarget) + " this month (now " + hkd(mo.spend) + ")"));
+              (mo.spend >= cfg.travelPlus.monthTarget ? "" : " once this card reaches " + hkd(cfg.travelPlus.monthTarget) + " this month" + now));
           } else {
-            why.push(pct(bonus) + " only after " + hkd(cfg.travelPlus.monthTarget) + " on this card this month (now " + hkd(mo.spend) + ")");
+            why.push(pct(bonus) + " only after " + hkd(cfg.travelPlus.monthTarget) + " on this card this month" + now);
           }
         } else if (bonus && !c.funRegistered) {
           why.push("Register the card for +FUN Dollars to unlock " + pct(bonus));
@@ -910,6 +967,7 @@
         if (wv) {
           if (amt && wv.value) rebate += wv.value / amt;
           why.push(wv.why);
+          winter = wv;
         }
         fee = feeFor(0.01);
         break;
@@ -965,7 +1023,7 @@
         why.unshift("Full fare: HK$" + cat.fare.toFixed(2) + " a ride. Only Visa cards get HK$" + (cat.fare - cat.visaFare).toFixed(0) + " off");
       }
     }
-    return { id: cardId, rebate, fee, net: rebate - fee, why, cap, fare };
+    return { id: cardId, rebate, fee, net: rebate - fee, why, cap, fare, winter };
   }
 
   /* ---------- running totals ---------- */
@@ -980,6 +1038,7 @@
     const red = {}, hsm = {}, rh = {}, wel = {}, tgm = {}, tgx = {}, hsw = {};
     return {
       red, hsm, rh, wel, tgm, tgx, hsw,
+      importedTo: {}, // per Travel+, the date of the last purchase an import brought in (see reach)
       // Hang Seng Winter Spending Rewards: a card's month (bills of HK$500+, and their local dining or online part) and total.
       hsWinter: (card, m) => {
         const a = hsw[card] || { months: {}, total: 0 }, u = a.months[m] || { spend: 0, dinOn: 0 };
@@ -1042,6 +1101,8 @@
       const a = st.hsm[t.card] || (st.hsm[t.card] = {});
       const u = a[m] || (a[m] = { spend: 0, extra: 0, potential: 0 });
       if (welcomeEligible(t.category)) u.spend += amt;
+      // Purchases logged one by one don't count: others of the same days may be missing.
+      if (t.source === "statement") st.importedTo[t.card] = t.date;
       hsWinterBank(st, cfg, t.card, t.date);
       const reg = cfg.hsWinter && cfg.hsWinter.regOn && cfg.hsWinter.regOn[t.card];
       if (reg && t.date >= reg && t.date <= cfg.hsWinter.end && amt >= HS_WINTER.minTxn && welcomeEligible(t.category)) {
@@ -1071,11 +1132,13 @@
     if (cat.rent) ids.push("fps");
     return ids;
   }
-  function hsMonthMode(payer, date, cfg, openW) {
+  function hsMonthMode(payer, date, cfg, openW, st, amount, hind) {
     const hs = hsFor(payer, cfg, date);
     const c = cfg.cards[hs];
     if (!usableBy(hs, payer, cfg, date) || !c.funRegistered || date > cfg.travelPlus.promoEnd || cfg.travelPlus.monthMode === false) return false;
-    return !openW.some((w) => w.id !== hs);
+    if (openW.some((w) => w.id !== hs)) return false;
+    const togo = cfg.travelPlus.monthTarget - st.hsMonth(hs, ym(date)).spend - (amount || 0);
+    return !!hind || togo <= 0 || reach(hs, togo, addDays(ym(date) + "-01", -1), monthEnd(date), date, st, cfg).ok !== "no";
   }
 
   // q = { payer, date, catId, amount, flags, place }: `place` (the merchant's name) brings in the offers with a saving.
@@ -1090,7 +1153,7 @@
       .filter((w) => date >= w.start && date <= w.end && (q.hind ? q.hind.st : st).welcome(w.id) < w.target && usableBy(w.id, payer, cfg, date))
       .sort((a, b) => (a.end < b.end ? -1 : 1));
     const hsCard = hsFor(payer, cfg, date);
-    const monthMode = hsMonthMode(payer, date, cfg, openW);
+    const monthMode = hsMonthMode(payer, date, cfg, openW, st, amount, q.hind);
     // A welcome window that pushes all spending to a Travel+ (the payer's own, or the other one in their phone wallet)
     // makes that card's HK$6,000 month likely, so it is taken as reached, for that card only. The dining offer pushes
     // restaurants only: the month then counts as it stands.
@@ -1171,10 +1234,23 @@
     let lead = "";
     const plastic = !!(pick.offer && pick.offer.plastic);
     const bigBill = amount ? amount >= HS_WINTER.minTxn : offered && (!plastic || pick.offer.min >= HS_WINTER.minTxn);
-    if (leadId && !q.hind && bigBill && CARDS[pick.id].kind === "hs" && pick.id !== leadId && hsWinterOpen(leadId, catId, date, st, cfg)) {
+    if (leadId && !q.hind && bigBill && CARDS[pick.id].kind === "hs" && pick.id !== leadId && hsWinterOpen(leadId, catId, date, st, cfg, amount)) {
       const l = opts.find((o) => o.id === leadId);
       if (l && worth(pick) - worth(l) < 0.01) pick = l;
       else if (!l || plastic) lead = leadId;
+    }
+    // Say so when the Winter share decides the card but rests on purchases not recorded yet, or is gone for the month.
+    if (amount && !q.hind && !offered && st.spendKnown !== false) {
+      const rest = opts.filter((o) => CARDS[o.id].kind !== "hs")[0];
+      const w = pick.winter, gone = CARDS[pick.id].kind === "hs" ? null : opts
+        .filter((o) => o.winter && o.winter.lost >= 1 && o.net + o.winter.lost / amount > pick.net).sort((x, y) => x.winter.left - y.winter.left)[0];
+      if (w && w.need > 0 && w.unsure && rest && pick.net - w.unsure / amount < rest.net) {
+        const last = st.importedTo[pick.id];
+        notes.unshift("Only if this Travel+ already has about " + hkd(Math.ceil(w.need / 100) * 100) + " this month (" + hkd(w.spent) + " recorded" +
+          (last ? ", imports up to " + dayLabel(last) : "") + "). Check the Winter promo in the Hang Seng app. If it has less, use the " + cardLabel(rest.id) + ".");
+      } else if (gone) {
+        notes.push("The " + cardLabel(gone.id) + " would need " + hkd(gone.winter.left) + " more by " + dayLabel(gone.winter.end) + " for the Winter promo: out of reach, so this is the best card without it.");
+      }
     }
     // No amount typed: the Travel+ that takes over from HK$500 while the Winter promo pays for it.
     let big = null;
@@ -1366,6 +1442,36 @@
     return { byId, state: st, windows };
   }
 
+  /* ---------- rules and offers that end soon ---------- */
+  // Grouped by date, soonest first: [{ on, items: [{ key, name, note, offers }] }] (`offers`: their names). The main page
+  // warns two weeks ahead (`ahead`: earlier when something must be done before the end) about the rules these two use
+  // and the offers, until "Got it" puts an item's key in cfg.seenEnds. With `days` (ends.js, the monthly check):
+  // everything with a date that ends within that many days. What has no end date here is never warned about.
+  function endsSoon(today, cfg, days) {
+    const c = cfg || DEFAULT_CONFIG, byDate = {};
+    const hs = ["hs_a", "hs_b"].filter((id) => cardActive(id, c, today));
+    const add = (kind, on, used, name, note, ahead, offers) => {
+      const left = on ? dnum(on) - dnum(today) : -1, key = kind + "@" + on;
+      if (left < 0 || left > (days || ahead || 14)) return;
+      if (!days && (!used || (c.seenEnds || []).includes(key))) return;
+      (byDate[on] || (byDate[on] = [])).push({ key, name, note: note || "", offers: offers || null });
+    };
+    add("hs5", c.travelPlus.promoEnd, hs.some((id) => c.cards[id].funRegistered), "the Travel+ 5–7%",
+      "The app switches by itself the day after. If Hang Seng extends the 5–7%, change its date in Cards and settings, tell Claude so the other page follows, and check whether to register again.");
+    add("guru", c.travelGuruEnd, ["a", "b"].some((p) => c.travelGuru && TRAVEL_GURU[c.travelGuru[p]]), "Travel Guru's extra abroad");
+    add("redhot", c.redHotEnd, ["a", "b"].some((p) => c.redHot[p] && c.redHot[p].cat), "Red Hot Rewards 5X",
+      "Register again for next year, each in your own HSBC Reward+ app, even to keep the same category. Last time it had to be done between 23 November and 6 December.", 45);
+    add("winter", c.hsWinter && c.hsWinter.end, hs.some((id) => c.hsWinter.regOn && c.hsWinter.regOn[id]), "the Hang Seng Winter promo",
+      "Bills of HK$500 or more then go back to the everyday cards, and each of you can pay with your own Travel+ again.");
+    const offers = {};
+    for (const p of PROMOS) if (p.until && Object.keys(CARDS).some((id) => CARDS[id].kind === p.card && (days || cardActive(id, c, today)))) {
+      const list = offers[p.until] || (offers[p.until] = []), name = p.n || p.title || p.m[0];
+      if (!list.includes(name)) list.push(name);
+    }
+    for (const on of Object.keys(offers)) add("offers", on, true, offers[on].length === 1 ? offers[on][0] : offers[on].length + " offers", "", 0, offers[on]);
+    return Object.keys(byDate).sort().map((on) => ({ on, items: byDate[on] }));
+  }
+
   /* ---------- the status report ---------- */
   function nextDue(today, day) {
     const y = Number(today.slice(0, 4)), mo = Number(today.slice(5, 7));
@@ -1526,6 +1632,12 @@
     if (!rently.paidThisCycle && daysTo(rently.payBy) <= 4 && daysTo(rently.nextDue) >= 0) {
       alerts.push({ level: daysTo(rently.payBy) < 0 ? "bad" : "warn", kind: "rent", text: "Rent: send the FPS transfer to Rently by " + dayLabel(rently.payBy), sub: "Use the reference in Rently's email; it changes every month" });
     }
+    for (const g of endsSoon(today, cfg)) {
+      const many = g.items.find((x) => x.offers && x.offers.length > 1);
+      alerts.push({ level: g.items.some((x) => !x.offers) ? "warn" : "info", kind: "ends", ids: g.items.map((x) => x.key),
+        text: "Ends " + (g.on === today ? "today" : "on " + dayLabel(g.on)) + ": " + g.items.map((x) => x.name).join(", "),
+        sub: g.items.map((x) => x.note).concat(many ? "Offers: " + many.offers.join(", ") + "." : "").filter(Boolean).join(" ") });
+    }
     return { meters, flights, miles, rently, alerts, audit: res.byId, state: st };
   }
 
@@ -1533,7 +1645,7 @@
     PEOPLE, setPeople, cardName, PROGRAMS, programsAt, earnAt, HEYMAX, heymaxFor, pointsSummary, pointsAlerts, runLabel, runVerb, pointsToUse,
     flyAnywhere, rentCredits, TRAVEL_GURU,
     CARDS, CARD_ORDER, CATS, COUNTRIES, MERCHANTS, PROMOS, DEFAULT_CONFIG, DINING_HS, hsFor,
-    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone,
+    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone, endsSoon,
     cardLabel, cardActive, usableBy, holds, welcomeWindows, abroadCat, norm, pct, hkd, addDays, ym, dayLabel, monthLabel,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
