@@ -672,6 +672,7 @@
     else if (a.kind === "txn") act = '<div class="a-act"><button type="button" class="btn small" data-act="open-tx" data-id="' + esc(a.id) + '">Details</button>' + (canWrite() ? '<button type="button" class="btn small" data-act="ack" data-id="' + esc(a.id) + '">Got it</button>' : "") + "</div>";
     else if (a.kind === "flight") act = '<div class="a-act"><button type="button" class="btn small" data-act="open-tx" data-id="' + esc(a.id) + '">Mark as claimed</button></div>';
     else if (a.kind === "card") act = '<div class="a-act"><button type="button" class="btn small" data-act="settings">Update cards</button></div>';
+    else if (a.kind === "bill" && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="bill-paid" data-id="' + esc(a.id) + '">Paid</button></div>';
     else if (a.kind === "rent" && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="log-rent">Log the payment</button></div>';
     else if (a.kind === "points" && a.on && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="pt-seen" data-id="' + esc(a.id) + '" data-on="' + esc(a.on) + '">Got it</button></div>';
     else if (a.kind === "ends" && canWrite()) act = '<div class="a-act"><button type="button" class="btn small" data-act="ends-seen" data-ids="' + esc(a.ids.join(" ")) + '">Got it</button></div>';
@@ -710,15 +711,37 @@
       '<div class="m-nums">' + esc(E.hkd(m.used)) + " of " + esc(E.hkd(m.cap)) + " spent</div>" + subs +
       '<div class="m-detail">' + esc(foot) + "</div></div>";
   }
-  // Below the actions, one line per block, the details on tap: the Reds' caps, thresholds (Travel Guru, welcome
-  // bonuses, the Hang Seng month), Red Hot, Max Miles, rent, points, cards. Open blocks stay open when the page redraws.
+  // The card statements still to pay, soonest first (the later ones and the paid ones folded), with the total to pay.
+  function billsHtml(bills, wasOpen) {
+    if (!bills || !bills.list.length) return "";
+    const amt = (v) => E.hkd(v, v % 1 ? 2 : 0);
+    const item = (b) => {
+      const auto = b.auto === "full" ? "autopay takes it all" : Number(b.auto) > 0 ? "autopay takes only " + E.hkd(b.auto) : "";
+      const sub = b.paid ? (b.paidOn ? "Paid on " + E.dayLabel(b.paidOn) : "Nothing to pay")
+        : [(b.daysLeft < 0 ? "Was due on " : "Due on ") + E.dayLabel(b.due) + (b.daysLeft === 0 ? ", today" : ""), auto].filter(Boolean).join(" · ");
+      return '<div class="flight bill"><span>' + cardPill(b.id, shortWithHolder(b.id)) + '</span><span class="mono">' + esc(amt(b.amount)) + '</span><span class="fl-sub">' + esc(sub) + "</span>" +
+        (canWrite() && b.amount > 0 ? '<span><button type="button" class="' + (b.paid ? "linkish" : "btn small") + '" data-act="bill-paid" data-id="' + esc(b.id) + '">' + (b.paid ? "Undo" : "Paid") + "</button></span>" : "") + "</div>";
+    };
+    const fold = (key, label, items) => '<details class="more" data-key="' + key + '"' + (wasOpen.has(key) ? " open" : "") + "><summary>" + esc(label) + '</summary><div class="list">' + items.map(item).join("") + "</div></details>";
+    const SHOW = 3, open = bills.open, paid = bills.list.filter((b) => b.paid), sum = bills.sum;
+    const whose = (p) => whoHead(p) + "'s cards " + E.hkd(sum[p]);
+    return '<div class="section-h"><span>Card bills</span><span class="mono">' + esc(open.length ? E.hkd(sum.all) + " to pay" : "All paid") + "</span></div>" +
+      (sum.a > 0 && sum.b > 0 ? '<p class="hint">' + esc(whose("a") + " · " + whose("b")) + "</p>" : "") +
+      (open.length ? '<div class="list">' + open.slice(0, SHOW).map(item).join("") + "</div>" : "") +
+      (open.length > SHOW ? fold("bills", (open.length - SHOW) + " more", open.slice(SHOW)) : "") +
+      (paid.length ? fold("bills-paid", "Paid (" + paid.length + ")", paid) : "");
+  }
+  // Below the actions, one line per block, the details on tap, person by person: the Reds' caps, thresholds (Travel
+  // Guru, welcome bonuses, the Hang Seng month and Winter promo), Red Hot; then what is shared: Max Miles, rent, points,
+  // cards. Open blocks stay open when the page redraws.
   function glanceHtml(s, wasOpen) {
     const rows = [];
+    const holderOf = (id) => (E.CARDS[id] || {}).holder || "";
     const head = (h, line, sub, toneCls) => '<span class="gl-h">' + h + '</span><span class="gl-l' + (toneCls ? " " + toneCls : "") + '">' + esc(line) + "</span>" +
       (sub ? '<span class="gl-s">' + esc(sub) + "</span>" : "");
-    const row = (key, h, line, sub, body, toneCls) => rows.push(body
+    const row = (key, h, line, sub, body, toneCls, who) => rows.push({ who: who || "", html: body
       ? '<details class="gl" data-key="' + key + '"' + (wasOpen.has(key) ? " open" : "") + "><summary>" + head(h, line, sub, toneCls) + '</summary><div class="gl-body">' + body + "</div></details>"
-      : '<div class="gl"><div class="gl-row">' + head(h, line, sub, toneCls) + "</div></div>");
+      : '<div class="gl"><div class="gl-row">' + head(h, line, sub, toneCls) + "</div></div>" });
     const pillOf = (id) => cardPill(id, shortWithHolder(id));
     // The partner's caps show once their spending is logged.
     const unusedB = (m) => (E.CARDS[m.card] || {}).holder === "b" && !(m.used > 0);
@@ -729,21 +752,36 @@
       const on = ms.find((m) => m.key === id + "_on"), r8 = ms.find((m) => m.key === id + "_r8");
       const line = on.left > 0 ? E.hkd(on.left) + " left at 4% online" : "4% online used up: 0.4% until " + resets(on);
       const sub = (r8.left > 0 ? E.hkd(r8.left) + " left at 8% in partner shops" : "8% partner cap used up") + " · starts again on " + resets(on);
-      row("cap_" + id, pillOf(id), line, sub, ms.map(meterHtml).join(""), on.left > 0 ? "" : "warn");
+      row("cap_" + id, pillOf(id), line, sub, ms.map(meterHtml).join(""), on.left > 0 ? "" : "warn", holderOf(id));
     }
     for (const m of s.meters.filter((x) => x.kind === "threshold")) {
+      if (m.key.startsWith("wel_") && m.reached && m.daysLeft < -30) continue; // a welcome bonus long in the bag
       // Travel Guru counts every HSBC card of that person, so it is named rather than shown as one card.
       const tg = m.key.startsWith("tg_");
       const title = tg ? m.title.replace(/^Travel Guru /, "") : m.title;
       const h = tg ? "<b>" + esc("Travel Guru" + (nameOf(m.key.slice(3)) ? " · " + nameOf(m.key.slice(3)) : "")) + "</b>" : pillOf(m.card);
-      const line = m.reached ? title + ": reached" : (m.closed ? title + ": closed, " + E.hkd(m.left) + " short" : title + ": " + E.hkd(m.left) + " to spend" + (tg ? " in shops abroad" : (m.where ? " " + m.where : "")) + " by " + E.dayLabel(m.deadline));
-      row("th_" + m.key, h, line, (m.reached ? "Unlocked: " : "Unlocks ") + m.unlocks + (tg ? ", on HSBC cards" : ""), meterHtml(m), m.reached ? "good" : (m.closed ? "bad" : (m.state === "warn" ? "warn" : "")));
+      let sub = (m.reached ? "Unlocked: " : "Unlocks ") + m.unlocks + (tg ? ", on HSBC cards" : ""), line = "";
+      if (m.key.startsWith("hsw_")) {
+        // The Winter promo has three goals: the month, its local dining or online part, and the whole period. A Travel+
+        // whose holder pays with the other one rests.
+        const [part, all] = m.subs, main = E.hsFor(holderOf(m.card), S.cfg, S.today), full = m.reached && part.done;
+        if (main !== m.card && !m.reached) {
+          row("th_" + m.key, h, title + ": on hold, pay with the " + cardLabel(main), E.hkd(all.used) + " so far on this card. One card filled each month pays more than two half filled.", meterHtml(m), "", holderOf(m.card));
+          continue;
+        }
+        if (full) line = title + ": this month's $" + m.collected + " earned";
+        else if (m.reached) line = title + ": $" + m.collected + " earned, " + E.hkd(part.cap - part.used) + " more in local dining or online for " + part.reward;
+        const goal = (x, by) => E.hkd(x.used) + " of " + E.hkd(x.cap) + by + " (" + x.reward + (x.done ? " earned" : "") + ")";
+        sub = (m.reached ? "" : "Unlocks " + m.unlocks + ". Of it in local dining or online: " + goal(part, "") + ". ") + "Whole promo: " + goal(all, " by " + E.dayLabel(S.cfg.hsWinter.end)) + ".";
+      }
+      line = line || (m.reached ? title + ": reached" : (m.closed ? title + ": closed, " + E.hkd(m.left) + " short" : title + ": " + E.hkd(m.left) + " to spend" + (tg ? " in shops abroad" : (m.where ? " " + m.where : "")) + " by " + E.dayLabel(m.deadline)));
+      row("th_" + m.key, h, line, sub, meterHtml(m), m.reached ? "good" : (m.closed ? "bad" : (m.state === "warn" ? "warn" : "")), tg ? m.key.slice(3) : holderOf(m.card));
     }
     for (const m of s.meters.filter((x) => x.key.startsWith("rh_"))) {
       if (unusedB(m)) continue;
       const cat = (S.cfg.redHot[m.key.slice(3)] || {}).cat;
       row("rh_" + m.card, pillOf(m.card), m.title + ": " + E.hkd(m.collected, m.collected < 100 ? 2 : 0) + " this year",
-        "2.4% at " + (RH_WHERE[cat] || "its category") + ", up to " + E.hkd(m.cap) + " a year", meterHtml(m), "");
+        "2.4% at " + (RH_WHERE[cat] || "its category") + ", up to " + E.hkd(m.cap) + " a year", meterHtml(m), "", holderOf(m.card));
     }
     // Max Miles, with the plane tickets they may pay back. Claimable or claimed tickets stay a month after the
     // deadline; the ones the miles can't cover, until it.
@@ -775,8 +813,9 @@
     const names = (status) => Array.from(new Set(ids.filter((id) => st(id) === status).map((id) => E.cardName(id)))).join(", ");
     const cardsLine = [ids.filter((id) => st(id) === "active").length + " active", names("pending") ? names("pending") + " applied" : "", names("planned") ? names("planned") + " to apply" : ""].filter(Boolean).join(" · ");
     row("cards", "<b>Cards</b>", cardsLine, "", cardsBody(), "");
-    return '<div class="section-h"><span>At a glance</span><span class="mono">' + esc(E.monthLabel(E.ym(S.today))) + "</span></div>" +
-      '<div class="glance">' + rows.join("") + "</div>";
+    const groups = ["a", "b", ""].map((w) => ({ w, html: rows.filter((r) => r.who === w).map((r) => r.html).join("") })).filter((g) => g.html);
+    return '<div class="section-h"><span>Totals and targets</span><span class="mono">' + esc(E.monthLabel(E.ym(S.today))) + "</span></div>" +
+      groups.map((g) => '<h3 class="who-h">' + esc(whoHead(g.w)) + '</h3><div class="glance">' + g.html + "</div>").join("");
   }
   function cardsBody() {
     const cardIds = ["red_a", "easy_a", "citi", "hs_a", "citiplus", "red_b", "easy_b", "hs_b"];
@@ -797,9 +836,11 @@
       '<p class="hint">Red Hot Rewards 5X: ' + esc(rh) + ". " + esc(rulesAsOf()) + "; the banks' terms decide in the end.</p>" +
       '<div><button type="button" class="btn small" data-act="settings">Edit cards and settings</button></div>';
   }
-  function todoHtml(t) {
+  const whoHead = (w) => (w === "a" || w === "b" ? nameOf(w) || (w === "a" ? "Person A" : "Person B") : [nameOf("a"), nameOf("b")].filter(Boolean).join(" and ") || "Both");
+  // `named`: already under that person's name.
+  function todoHtml(t, named) {
     const late = !t.done && t.due && t.due < S.today;
-    const sub = [whoLabel(t.who), t.detail || ""].filter(Boolean).join(" · ");
+    const sub = [named ? "" : whoLabel(t.who), t.detail || ""].filter(Boolean).join(" · ");
     return '<li class="todo' + (t.done ? " done" : "") + '"><input type="checkbox" id="todo-' + esc(t.id) + '" data-todo="' + esc(t.id) + '"' + (t.done ? " checked" : "") + (canWrite() ? "" : " disabled") + ">" +
       '<label for="todo-' + esc(t.id) + '"><span class="t-title">' + esc(t.title) + "</span>" + (sub ? '<span class="t-who">' + esc(sub) + "</span>" : "") + "</label>" +
       '<span class="t-due' + (late ? " late" : "") + '">' + (t.due ? esc(E.dayLabel(t.due)) : "") + "</span></li>";
@@ -825,18 +866,23 @@
     const upcoming = S.todos.filter((t) => !t.done && !inAlerts.has(t.id)).sort(byDue);
     const done = S.todos.filter((t) => t.done).sort(byDue);
     const wasOpen = new Set(Array.from(document.querySelectorAll("#tab-status details[open]"), (d) => d.dataset.key));
-    const more = (key, label, items) => '<details class="more" data-key="' + key + '"' + (wasOpen.has(key) ? " open" : "") + "><summary>" + esc(label) + '</summary><ul class="list">' + items.map(todoHtml).join("") + "</ul></details>";
-    // The next three to-dos; the rest folded.
+    const more = (key, label, items, named) => '<details class="more" data-key="' + key + '"' + (wasOpen.has(key) ? " open" : "") + "><summary>" + esc(label) + '</summary><ul class="list">' + items.map((t) => todoHtml(t, named)).join("") + "</ul></details>";
+    // Each person's next three to-dos, then the ones for both; the rest folded.
     const SHOW = 3;
+    const nextFor = (w) => {
+      const items = upcoming.filter((t) => (t.who === "a" || t.who === "b" ? t.who : "both") === w);
+      return !items.length ? "" : '<h3 class="who-h">' + esc(whoHead(w)) + '</h3><ul class="list">' + items.slice(0, SHOW).map((t) => todoHtml(t, true)).join("") + "</ul>" +
+        (items.length > SHOW ? more("later-" + w, (items.length - SHOW) + " more", items.slice(SHOW), true) : "");
+    };
     const todoBlock = (upcoming.length || done.length)
-      ? '<div class="section-h"><span>Coming up</span><span class="mono">' + upcoming.length + " to do</span></div>" +
-        (upcoming.length ? '<ul class="list">' + upcoming.slice(0, SHOW).map(todoHtml).join("") + "</ul>" : "") +
-        (upcoming.length > SHOW ? more("later", (upcoming.length - SHOW) + " more", upcoming.slice(SHOW)) : "") +
+      ? '<div class="section-h"><span>What\'s next</span><span class="mono">' + upcoming.length + " to do</span></div>" +
+        ["a", "b", "both"].map(nextFor).join("") +
         (done.length ? more("done", "Done (" + done.length + ")", done) : "")
       : "";
     $("#tab-status").innerHTML =
       '<div class="section-h"><span>Needs attention</span>' + (alerts.length ? '<span class="mono">' + alerts.length + "</span>" : "") + "</div>" +
       '<div class="alerts">' + (alerts.length ? alerts.map(alertHtml).join("") : '<p class="empty">Nothing needs attention. Wrong-card payments and deadlines will show up here.</p>') + "</div>" +
+      billsHtml(s.bills, wasOpen) +
       todoBlock +
       glanceHtml(s, wasOpen);
   }
@@ -1405,6 +1451,14 @@
       case "todo-done": {
         if (!canWrite() || !id) return;
         S.db.doc("todos/" + id).update({ done: true, doneAt: nowIso() }).then(() => toast("Done.")).catch(writeError);
+        return;
+      }
+      case "bill-paid": {
+        // A card bill paid (or the tap undone): kept with its statement in the private settings.
+        const all = (S.rawCfg || {}).bills || {}, bill = all[id];
+        if (!canWrite() || !bill) return;
+        const bills = Object.assign({}, all, { [id]: Object.assign({}, bill, { paidOn: bill.paidOn ? "" : S.today }) });
+        S.db.doc("config/main").update({ bills }).then(() => toast(bill.paidOn ? "Back to unpaid." : "Paid: noted.")).catch(writeError);
         return;
       }
       case "month": return stepMonth(Number(b.dataset.step));

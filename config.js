@@ -1,7 +1,7 @@
 window.WC_EMBED = {
  "mode": "solo",
  "payer": "b",
- "builtOn": "2026-12-23",
+ "builtOn": "2026-12-31",
  "cfg": {
   "cards": {
    "red_b": {
@@ -27,6 +27,7 @@ window.WC_EMBED = {
     "status": "active",
     "issuedOn": "2026-12-01",
     "activatedOn": "2026-12-06",
+    "since": "2026-12-06",
     "funRegistered": true,
     "funRegisteredOn": "2026-12-07"
    }
