@@ -119,7 +119,10 @@ in `HEYMAX`), and Trip Coins too.
 `config/main.bills` holds each card's last statement: `{ citi: { on, amount, due, auto, paidOn, note } }` (`on`: the
 statement's day, `amount`: its balance, `auto`: what the bank takes by itself, `"full"`, an amount such as the minimum, or
 `""`). Status lists them with the total to pay, warns 5 days before each due date until someone taps Paid (`paidOn`), and
-asks for the next statement a month and two days after `on`. The import script prints a ready `BILL` line for each
+asks for the next statement a month and two days after `on`. Each bill starts with the points that can pay it (RewardCash
+on the HSBC cards, +FUN Dollars on the Hang Seng ones, from the `points` balances), then says what is left to pay: a
+person's points go to the bills paid by hand first, soonest first. Tapping Paid notes the points used (`pts`), which no
+longer count until the balance is updated (`asOf`): so no separate to-do for points, but keep the balances up to date. The import script prints a ready `BILL` line for each
 statement PDF it reads (HSBC, Citi, Hang Seng): write it over that card's entry and keep the other cards, since a write
 replaces the whole map. Amounts stay in the store, never here.
 

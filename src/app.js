@@ -127,7 +127,7 @@
 
   /* ---------- top-level render ---------- */
   function refresh() {
-    S.status = E.status(S.txns, S.cfg, S.today);
+    S.status = E.status(S.txns, S.cfg, S.today, S.points);
     // The solo page has the balances its extras carry (the ones that person can use); the main page has the store's.
     S.pointRows = SOLO ? E.pointsSummary(S.priv.points || [], S.today).filter((r) => r.users.includes(S.who)) : E.pointsSummary(S.points, S.today);
     if (SOLO) {
@@ -718,7 +718,9 @@
     const item = (b) => {
       const auto = b.auto === "full" ? "autopay takes it all" : Number(b.auto) > 0 ? "autopay takes only " + E.hkd(b.auto) : "";
       const sub = b.paid ? (b.paidOn ? "Paid on " + E.dayLabel(b.paidOn) : "Nothing to pay")
-        : [(b.daysLeft < 0 ? "Was due on " : "Due on ") + E.dayLabel(b.due) + (b.daysLeft === 0 ? ", today" : ""), auto].filter(Boolean).join(" · ");
+        : [(b.daysLeft < 0 ? "Was due on " : "Due on ") + E.dayLabel(b.due) + (b.daysLeft === 0 ? ", today" : ""),
+          b.pts ? "first " + E.hkd(b.pts) + " " + E.POINT_WORD[b.program] + (b.left ? ", then " + amt(b.left) + (b.auto === "full" ? " by autopay" : "") : "") : "",
+          b.pts && b.auto === "full" ? "" : auto].filter(Boolean).join(" · ");
       return '<div class="flight bill"><span>' + cardPill(b.id, shortWithHolder(b.id)) + '</span><span class="mono">' + esc(amt(b.amount)) + '</span><span class="fl-sub">' + esc(sub) + "</span>" +
         (canWrite() && b.amount > 0 ? '<span><button type="button" class="' + (b.paid ? "linkish" : "btn small") + '" data-act="bill-paid" data-id="' + esc(b.id) + '">' + (b.paid ? "Undo" : "Paid") + "</button></span>" : "") + "</div>";
     };
@@ -727,6 +729,7 @@
     const whose = (p) => whoHead(p) + "'s cards " + E.hkd(sum[p]);
     return '<div class="section-h"><span>Card bills</span><span class="mono">' + esc(open.length ? E.hkd(sum.all) + " to pay" : "All paid") + "</span></div>" +
       (sum.a > 0 && sum.b > 0 ? '<p class="hint">' + esc(whose("a") + " · " + whose("b")) + "</p>" : "") +
+      (sum.pts > 0 ? '<p class="hint">' + esc("Points first: they pay " + E.hkd(sum.pts) + " of it.") + "</p>" : "") +
       (open.length ? '<div class="list">' + open.slice(0, SHOW).map(item).join("") + "</div>" : "") +
       (open.length > SHOW ? fold("bills", (open.length - SHOW) + " more", open.slice(SHOW)) : "") +
       (paid.length ? fold("bills-paid", "Paid (" + paid.length + ")", paid) : "");
@@ -1457,7 +1460,9 @@
         // A card bill paid (or the tap undone): kept with its statement in the private settings.
         const all = (S.rawCfg || {}).bills || {}, bill = all[id];
         if (!canWrite() || !bill) return;
-        const bills = Object.assign({}, all, { [id]: Object.assign({}, bill, { paidOn: bill.paidOn ? "" : S.today }) });
+        // `pts`: the points it was paid with, so that the next bill doesn't count on them again.
+        const now = S.status.bills.open.find((x) => x.id === id);
+        const bills = Object.assign({}, all, { [id]: Object.assign({}, bill, { paidOn: bill.paidOn ? "" : S.today, pts: bill.paidOn || !now ? 0 : now.pts }) });
         S.db.doc("config/main").update({ bills }).then(() => toast(bill.paidOn ? "Back to unpaid." : "Paid: noted.")).catch(writeError);
         return;
       }

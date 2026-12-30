@@ -329,8 +329,8 @@
     rewardcash: { name: "HSBC RewardCash", useName: "HSBC RewardCash", kind: "shop", unit: "RC", perHkd: 1, min: 1,
       use: "In HSBC Reward+, convert it to MoneyBack points ($1 = 50 points = HK$1), then pay with points.", at: MONEYBACK_SHOPS },
     // +FUN Dollars of the Hang Seng cards: 1 pays HK$1 of the card back.
-    fundollars: { name: "Hang Seng +FUN Dollars", useName: "+FUN Dollars", word: "+FUN Dollars", kind: "shop", perHkd: 1, min: 1,
-      use: "In the Hang Seng app, use them to pay the card back (1 = HK$1).", at: [] },
+    fundollars: { name: "Hang Seng +FUN Dollars", useName: "+FUN Dollars", word: "+FUN Dollars", kind: "shop", perHkd: 1, min: 10,
+      use: "In the Hang Seng app, +FUN Centre: Pay your statement (1 = HK$1, from 10).", at: [] },
     heymax: { name: "HeyMax Max Miles", kind: "miles", hkdEach: 0.12, min: 1000, use: "FlyAnywhere pays a whole flight back, HK$0.12 a Max Mile, claimed within 31 days of booking." },
     asiamiles: { name: "Asia Miles (Cathay)", useName: "Asia Miles", kind: "miles", hkdEach: 0.12, min: 7000,
       atUse: { "HK Express": "HK Express takes Asia Miles for the whole fare (Essential fare): pick Full Miles when booking on its website." },
@@ -1498,21 +1498,49 @@
   // `on`: the statement's day; `amount`: its balance; `auto`: what the bank takes by itself on the due date ("full", or an
   // amount such as the minimum); `paidOn`: the day someone tapped Paid. A new statement replaces the card's old one. Until
   // then the page says when it should be out, a month after `on`, so that no bill goes by unseen.
-  function cardBills(cfg, today) {
-    const list = [], sum = { a: 0, b: 0, all: 0 };
+  // `points` (the store's balances, optional) are used before the money: RewardCash on the HSBC cards, +FUN Dollars on the
+  // Hang Seng ones, each person's on the bills paid by hand first, then on the autopay ones, soonest first. `pts` is what to
+  // use, `left` what is then left to pay. What a paid bill used (its `pts`) since the balance was noted is gone.
+  const BILL_POINTS = { easy: "rewardcash", red: "rewardcash", hs: "fundollars" };
+  const POINT_WORD = { rewardcash: "RewardCash", fundollars: "+FUN Dollars" };
+  const POINT_WHERE = { rewardcash: "HSBC Reward+, Pay with RC", fundollars: "Hang Seng app, +FUN Centre, Pay your statement" };
+  function cardBills(cfg, today, points) {
+    const list = [], sum = { a: 0, b: 0, all: 0, pts: 0 };
     for (const id of CARD_ORDER) {
       const b = cfg.bills && cfg.bills[id];
       if (!b || !b.on || !b.due) continue;
       const amount = Number(b.amount) || 0, paid = !!b.paidOn || amount <= 0, holder = CARDS[id].holder;
       list.push({ id, holder, on: b.on, amount, due: b.due, daysLeft: dnum(b.due) - dnum(today), paid, paidOn: b.paidOn || "",
-        auto: b.auto || "", note: b.note || "", nextOn: addMonth(b.on), nextOut: today > addDays(addMonth(b.on), 2), nextDue: addMonth(b.due), nextDays: dnum(addMonth(b.due)) - dnum(today) });
+        auto: b.auto || "", note: b.note || "", program: BILL_POINTS[CARDS[id].kind] || "", used: Number(b.pts) || 0, pts: 0, left: amount, nextOn: addMonth(b.on), nextOut: today > addDays(addMonth(b.on), 2), nextDue: addMonth(b.due), nextDays: dnum(addMonth(b.due)) - dnum(today) });
       if (!paid) { sum[holder] += amount; sum.all += amount; }
     }
     list.sort((x, y) => (x.due < y.due ? -1 : x.due > y.due ? 1 : 0));
-    return { list, open: list.filter((x) => !x.paid), sum };
+    const open = list.filter((x) => !x.paid), pot = {};
+    for (const p of points || []) {
+      if (!POINT_WORD[p.program]) continue;
+      const owner = p.owner || "a", key = p.program + "_" + owner;
+      const gone = list.filter((x) => x.paidOn && x.paidOn >= (p.asOf || "") && x.holder === owner && x.program === p.program).reduce((s, x) => s + x.used, 0);
+      pot[key] = (pot[key] || 0) + Math.floor(Number(p.balance) || 0) - gone;
+    }
+    for (const x of open.filter((y) => y.program).sort((y, z) => (y.auto === "full") - (z.auto === "full"))) {
+      const key = x.program + "_" + x.holder, use = Math.min(pot[key] || 0, Math.floor(x.amount));
+      if (use < PROGRAMS[x.program].min) continue;
+      x.pts = use;
+      x.left = Math.round((x.amount - use) * 100) / 100;
+      pot[key] -= use;
+      sum.pts += use;
+    }
+    return { list, open, sum };
   }
-  const billHow = (b) => (b.auto === "full" ? "Autopay takes it all: keep that much in the paying account the day before." :
-    Number(b.auto) > 0 ? "Autopay takes only " + hkd(b.auto) + ": pay the full balance yourself." : "Pay the full balance, not the minimum.");
+  const billHow = (b) => {
+    const some = Number(b.auto) > 0;
+    if (!b.pts) return b.auto === "full" ? "Autopay takes it all: keep that much in the paying account the day before." :
+      some ? "Autopay takes only " + hkd(b.auto) + ": pay the full balance yourself." : "Pay the full balance, not the minimum.";
+    const first = "First use " + hkd(b.pts) + " of " + POINT_WORD[b.program] + " (" + POINT_WHERE[b.program] + ")", left = hkd(b.left, b.left % 1 ? 2 : 0);
+    if (!b.left) return first + ": that pays it all.";
+    return b.auto === "full" ? first + ". Autopay then takes the " + left + " left: keep that much in the paying account the day before." :
+      first + ", then pay the " + left + " left" + (some ? " yourself: autopay takes only " + hkd(b.auto) + "." : ".");
+  };
   // Bills due within 5 days (until someone taps Paid), and one line for the statements that should be out by now.
   function billAlerts(bills) {
     const out = [];
@@ -1541,7 +1569,7 @@
     const ny = mo === 12 ? y + 1 : y, nm = mo === 12 ? 1 : mo + 1;
     return ny + "-" + String(nm).padStart(2, "0") + "-" + String(day).padStart(2, "0");
   }
-  function status(txns, cfg, today) {
+  function status(txns, cfg, today, points) {
     const res = audit(txns, cfg);
     const st = res.state;
     const m = ym(today);
@@ -1670,7 +1698,7 @@
     const rently = { payments: rentTx.length, promoLeft: Math.max(0, cfg.rently.promoPayments - rentTx.length), nextDue: due, payBy,
       paidThisCycle: rentTx.some((t) => t.date > addDays(due, -25) && t.date <= due) };
 
-    const bills = cardBills(cfg, today);
+    const bills = cardBills(cfg, today, points);
     const alerts = billAlerts(bills);
     const recent = addDays(today, -62);
     for (const t of sortTxns(txns || []).reverse()) {
@@ -1707,7 +1735,7 @@
     PEOPLE, setPeople, cardName, PROGRAMS, programsAt, earnAt, HEYMAX, heymaxFor, pointsSummary, pointsAlerts, runLabel, runVerb, pointsToUse,
     flyAnywhere, rentCredits, TRAVEL_GURU,
     CARDS, CARD_ORDER, CATS, COUNTRIES, MERCHANTS, PROMOS, DEFAULT_CONFIG, DINING_HS, hsFor,
-    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone, endsSoon, cardBills, billHow,
+    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone, endsSoon, cardBills, billHow, POINT_WORD,
     cardLabel, cardActive, usableBy, holds, welcomeWindows, abroadCat, norm, pct, hkd, addDays, ym, dayLabel, monthLabel,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

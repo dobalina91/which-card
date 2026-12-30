@@ -749,6 +749,24 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const feb = E.deepMerge(E.mergeConfig(null), { bills: { citi: { on: "2027-01-31", amount: 10, due: "2027-01-31" } } });
   check("Statements: the 31st becomes the last day of a shorter month", bills("2027-02-01", feb).list[0].nextOn, "2027-02-28");
   check("Card bills: none without settings", E.status([], E.mergeConfig(null), "2027-03-24").bills.list.length, 0);
+  // Points before money: RewardCash on the HSBC bills, +FUN Dollars on the Hang Seng ones.
+  const more = E.deepMerge(cfg, { bills: { easy_a: { on: "2027-03-01", amount: 400, due: "2027-03-26", auto: "full" }, hs_b: { paidOn: "" } } });
+  const pts = [{ program: "rewardcash", owner: "a", balance: 300, asOf: "2027-03-10" }, { program: "rewardcash", owner: "b", balance: 50.9, asOf: "2027-03-10" },
+    { program: "fundollars", owner: "b", balance: 80, asOf: "2027-03-10" }, { program: "yuu", owner: "a", balance: 9000 }];
+  const use = (c, list, d) => E.cardBills(c, d || "2027-03-24", list).list.map((x) => x.id + " " + x.pts + "/" + x.left).join(", ");
+  check("Bill points: each person's own, on the bills paid by hand first", use(more, pts), "citi 0/1000.5, easy_a 0/400, red_a 300/900, easy_b 50/450, hs_b 80/620");
+  check("Bill points: what is over goes to the next bill", use(more, [{ program: "rewardcash", owner: "a", balance: 1500 }]), "citi 0/1000.5, easy_a 300/100, red_a 1200/0, easy_b 0/500, hs_b 0/700");
+  check("Bill points: the total they pay", E.cardBills(more, "2027-03-24", pts).sum.pts, 430);
+  const how = (id, list) => E.billHow(E.cardBills(more, "2027-03-24", list || pts).list.find((x) => x.id === id));
+  check("Bill points: first the points, then the rest", how("red_a"), "First use HK$300 of RewardCash (HSBC Reward+, Pay with RC), then pay the HK$900 left yourself: autopay takes only HK$300.");
+  check("Bill points: without autopay", how("hs_b"), "First use HK$80 of +FUN Dollars (Hang Seng app, +FUN Centre, Pay your statement), then pay the HK$620 left.");
+  check("Bill points: a full autopay takes the rest", how("easy_b"), "First use HK$50 of RewardCash (HSBC Reward+, Pay with RC). Autopay then takes the HK$450 left: keep that much in the paying account the day before.");
+  check("Bill points: enough for the whole bill", /: that pays it all\.$/.test(how("red_a", [{ program: "rewardcash", owner: "a", balance: 5000 }])), true);
+  check("Bill points: in the alert, with the bill's date", E.status([], more, "2027-03-24", pts).alerts.find((a) => a.id === "red_a").sub.slice(0, 32), "First use HK$300 of RewardCash (");
+  check("Bill points: under 10 +FUN Dollars, nothing to use", use(more, [{ program: "fundollars", owner: "b", balance: 9 }]).split(", ").pop(), "hs_b 0/700");
+  const after = E.deepMerge(more, { bills: { red_a: { paidOn: "2027-03-25", pts: 300 } } });
+  check("Bill points: those a paid bill used are gone", use(after, pts, "2027-03-25").split(", ")[1], "easy_a 0/400");
+  check("Bill points: until a newer balance is noted", use(after, [{ program: "rewardcash", owner: "a", balance: 120, asOf: "2027-03-26" }], "2027-03-26").split(", ")[1], "easy_a 120/280");
 }
 
 // Reviewing past bills: an extra that never came is neither counted nor missed, and a bill that a bonus needed is no mistake.
