@@ -328,6 +328,9 @@
     // RewardCash pays anywhere through MoneyBack: Reward+ converts $1 RC into 50 MoneyBack points at once.
     rewardcash: { name: "HSBC RewardCash", useName: "HSBC RewardCash", kind: "shop", unit: "RC", perHkd: 1, min: 1,
       use: "In HSBC Reward+, convert it to MoneyBack points ($1 = 50 points = HK$1), then pay with points.", at: MONEYBACK_SHOPS },
+    // +FUN Dollars of the Hang Seng cards: 1 pays HK$1 of the card back.
+    fundollars: { name: "Hang Seng +FUN Dollars", useName: "+FUN Dollars", word: "+FUN Dollars", kind: "shop", perHkd: 1, min: 1,
+      use: "In the Hang Seng app, use them to pay the card back (1 = HK$1).", at: [] },
     heymax: { name: "HeyMax Max Miles", kind: "miles", hkdEach: 0.12, min: 1000, use: "FlyAnywhere pays a whole flight back, HK$0.12 a Max Mile, claimed within 31 days of booking." },
     asiamiles: { name: "Asia Miles (Cathay)", useName: "Asia Miles", kind: "miles", hkdEach: 0.12, min: 7000,
       atUse: { "HK Express": "HK Express takes Asia Miles for the whole fare (Essential fare): pick Full Miles when booking on its website." },
@@ -727,9 +730,15 @@
   // The page counts the extra for members, as a target to reach, and shows how far along it is.
   const TRAVEL_GURU = { go: { label: "GO", rate: 0.03, cap: 500 }, ging: { label: "GING", rate: 0.04, cap: 1200 }, guru: { label: "GURU", rate: 0.06, cap: 2200 } };
   const tgEligible = (cat) => !!(cat && cat.group === "abroad" && cat.inPerson && cat.fx);
-  function travelGuru(p, cat, cfg, st, date, amt) {
+  // Reviewing past spending (`fin`: how everything ended), the extra counts only if a run of 3 months around that day
+  // did reach HK$8,000: nobody is blamed for an extra that never came, nor shown it as earned.
+  function travelGuru(p, cat, cfg, st, date, amt, fin) {
     const lvl = cfg.travelGuru && TRAVEL_GURU[cfg.travelGuru[p]];
     if (!lvl || !tgEligible(cat) || (cfg.travelGuruEnd && date > cfg.travelGuruEnd)) return null;
+    if (fin) {
+      const next = addMonth(date), runs = [date, next, addMonth(next)];
+      if (!runs.some((d) => fin.tgSpent(p, d) >= 8000)) return null;
+    }
     const left = Math.max(0, lvl.cap - st.tgExtra(p, yr(date)));
     const rate = amt ? Math.min(lvl.rate * amt, left) / amt : (left > 0 ? lvl.rate : 0);
     const spent = st.tgSpent(p, date);
@@ -879,6 +888,7 @@
     const cfg = ctx.cfg, st = ctx.st, date = ctx.date;
     const amt = ctx.amount > 0 ? Number(ctx.amount) : 0;
     const flags = ctx.flags || {};
+    const fin = ctx.fin || (ctx.hind && ctx.hind.st) || null; // reviewing past spending: how everything ended
     let rebate = 0, fee = 0, cap = null, winter = null;
     const why = [];
     const feeFor = (feeOnCbf) => (cat.fx ? 0.0195 : (cat.cbf ? feeOnCbf : 0));
@@ -901,7 +911,7 @@
           why.push(left > 0 ? "4% on online spending, " + hkd(left) + " left at 4% this month" : "This month's 4% online cap (HK$10,000) is used up: 0.4% now");
           if (amt && left > 0 && amt > left) why.push("Only " + hkd(left) + " of this earns 4%, the rest 0.4%");
         } else { rebate = 0.004; why.push("Red pays only 0.4% in shops (except its partner list)"); }
-        const tg = travelGuru(def.holder, cat, cfg, st, date, amt);
+        const tg = travelGuru(def.holder, cat, cfg, st, date, amt, fin);
         if (tg) { rebate += tg.rate; why.push(tg.why); }
         fee = feeFor(0.01);
         break;
@@ -923,7 +933,7 @@
           rebate += vip ? 0.024 : 0.016;
           why.push("Plus MoneyBack points: about " + (vip ? "2.4% (VIP)" : "1.6%, or 2.4% for VIP members"));
         }
-        const tg = travelGuru(p, cat, cfg, st, date, amt);
+        const tg = travelGuru(p, cat, cfg, st, date, amt, fin);
         if (tg) { rebate += tg.rate; why.push(tg.why); }
         if (!why.length) why.push("Basic 0.4% RewardCash");
         fee = feeFor(0.01);
@@ -1149,8 +1159,10 @@
     const amount = Number(q.amount) || 0;
     const flags = q.flags || {};
     const windows = welcomeWindows(cfg);
+    // Reviewing a past bill: against how the bonus ended, without this bill when it is on that card and counts for it.
+    const doneFor = (w) => (q.hind ? q.hind.st.welcome(w.id) - (q.hind.card === w.id && welcomeCounts(w, catId) ? amount : 0) : st.welcome(w.id));
     const openW = windows
-      .filter((w) => date >= w.start && date <= w.end && (q.hind ? q.hind.st : st).welcome(w.id) < w.target && usableBy(w.id, payer, cfg, date))
+      .filter((w) => date >= w.start && date <= w.end && doneFor(w) < w.target && (usableBy(w.id, payer, cfg, date) || (q.hind && q.hind.card === w.id)))
       .sort((a, b) => (a.end < b.end ? -1 : 1));
     const hsCard = hsFor(payer, cfg, date);
     const monthMode = hsMonthMode(payer, date, cfg, openW, st, amount, q.hind);
@@ -1162,7 +1174,10 @@
     const assumeHs = !!hsAssumed;
     const ctx = { payer, date, amount, flags, cfg, st, assumeHs, hsAssumed, hind: q.hind || null };
 
-    const opts = candidates(payer, catId, cfg, date).map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount) }));
+    const ids = candidates(payer, catId, cfg, date);
+    // The card a past bill was paid with could be used that day, whatever the settings say now (a card back in a phone).
+    if (q.hind && !ids.includes(q.hind.card)) ids.push(q.hind.card);
+    const opts = ids.map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount) }));
     if (!opts.length) return null;
     const worth = (o) => o.net + (o.offer ? o.offer.rate : 0);
     // On a tie, the payer's own card first (two Travel+ cards: each one's caps and Winter months stay with its holder).
@@ -1413,7 +1428,7 @@
       }
       if (cat && def && t.payer && ["easy", "red", "citi", "hs"].includes(def.kind)) {
         const rec = recommend({ payer: t.payer, date: t.date, catId: t.category, amount: t.amount, flags: t.flags || {}, hind: { st: fin, card: t.card } }, st, cfg);
-        const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, hsAssumed: rec ? rec.hsAssumed : "", exact: true });
+        const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, hsAssumed: rec ? rec.hsAssumed : "", exact: true, fin });
         const amount = Number(t.amount) || 0;
         let loss = 0, flagged = false, best = t.card, why = "";
         const offer = offerOn(t.merchant, t.card, t.payer, t.date, amount);
@@ -1470,6 +1485,52 @@
     }
     for (const on of Object.keys(offers)) add("offers", on, true, offers[on].length === 1 ? offers[on][0] : offers[on].length + " offers", "", 0, offers[on]);
     return Object.keys(byDate).sort().map((on) => ({ on, items: byDate[on] }));
+  }
+
+  /* ---------- card bills ---------- */
+  // The same day a month later (the 31st becomes the last day of a shorter month).
+  function addMonth(d) {
+    const y = Number(d.slice(0, 4)), mo = Number(d.slice(5, 7)), ny = mo === 12 ? y + 1 : y, nm = mo === 12 ? 1 : mo + 1;
+    const first = ny + "-" + String(nm).padStart(2, "0") + "-01", last = monthEnd(first), same = first.slice(0, 8) + d.slice(8);
+    return same > last ? last : same;
+  }
+  // Each card's last statement, from the private settings (`cfg.bills`): { citi: { on, amount, due, auto, paidOn, note } }.
+  // `on`: the statement's day; `amount`: its balance; `auto`: what the bank takes by itself on the due date ("full", or an
+  // amount such as the minimum); `paidOn`: the day someone tapped Paid. A new statement replaces the card's old one. Until
+  // then the page says when it should be out, a month after `on`, so that no bill goes by unseen.
+  function cardBills(cfg, today) {
+    const list = [], sum = { a: 0, b: 0, all: 0 };
+    for (const id of CARD_ORDER) {
+      const b = cfg.bills && cfg.bills[id];
+      if (!b || !b.on || !b.due) continue;
+      const amount = Number(b.amount) || 0, paid = !!b.paidOn || amount <= 0, holder = CARDS[id].holder;
+      list.push({ id, holder, on: b.on, amount, due: b.due, daysLeft: dnum(b.due) - dnum(today), paid, paidOn: b.paidOn || "",
+        auto: b.auto || "", note: b.note || "", nextOn: addMonth(b.on), nextOut: today > addDays(addMonth(b.on), 2), nextDue: addMonth(b.due), nextDays: dnum(addMonth(b.due)) - dnum(today) });
+      if (!paid) { sum[holder] += amount; sum.all += amount; }
+    }
+    list.sort((x, y) => (x.due < y.due ? -1 : x.due > y.due ? 1 : 0));
+    return { list, open: list.filter((x) => !x.paid), sum };
+  }
+  const billHow = (b) => (b.auto === "full" ? "Autopay takes it all: keep that much in the paying account the day before." :
+    Number(b.auto) > 0 ? "Autopay takes only " + hkd(b.auto) + ": pay the full balance yourself." : "Pay the full balance, not the minimum.");
+  // Bills due within 5 days (until someone taps Paid), and one line for the statements that should be out by now.
+  function billAlerts(bills) {
+    const out = [];
+    for (const b of bills.open) {
+      if (b.daysLeft > 5) continue;
+      const late = b.daysLeft < 0, auto = b.auto === "full";
+      const when = late ? (auto ? ", autopay was due on " : " was due on ") + dayLabel(b.due) : b.daysLeft === 0 ? " due today" : " due on " + dayLabel(b.due);
+      out.push({ level: late && auto ? "info" : b.daysLeft <= 1 ? "bad" : "warn", kind: "bill", id: b.id, due: b.due,
+        text: cardLabel(b.id) + ": " + hkd(b.amount, b.amount % 1 ? 2 : 0) + when,
+        sub: [late && auto ? "Check that it went through." : billHow(b), b.note].filter(Boolean).join(" ") });
+    }
+    const next = bills.list.filter((b) => b.nextOut);
+    if (next.length) {
+      const first = next.map((b) => b.nextDue).sort()[0];
+      out.push({ level: next.some((b) => b.nextDays <= 10) ? "warn" : "info", kind: "statements", text: (next.length === 1 ? "A new statement is out: " : "New statements are out: ") + next.map((b) => cardLabel(b.id) + " (" + dayLabel(b.nextOn) + ")").join(", "),
+        sub: "Check the amount to pay in the bank's app and send Claude the statement. " + (next.length === 1 ? "Due" : "The first is due") + " about " + dayLabel(first) + "." });
+    }
+    return out;
   }
 
   /* ---------- the status report ---------- */
@@ -1609,7 +1670,8 @@
     const rently = { payments: rentTx.length, promoLeft: Math.max(0, cfg.rently.promoPayments - rentTx.length), nextDue: due, payBy,
       paidThisCycle: rentTx.some((t) => t.date > addDays(due, -25) && t.date <= due) };
 
-    const alerts = [];
+    const bills = cardBills(cfg, today);
+    const alerts = billAlerts(bills);
     const recent = addDays(today, -62);
     for (const t of sortTxns(txns || []).reverse()) {
       const a = res.byId[t.id];
@@ -1638,14 +1700,14 @@
         text: "Ends " + (g.on === today ? "today" : "on " + dayLabel(g.on)) + ": " + g.items.map((x) => x.name).join(", "),
         sub: g.items.map((x) => x.note).concat(many ? "Offers: " + many.offers.join(", ") + "." : "").filter(Boolean).join(" ") });
     }
-    return { meters, flights, miles, rently, alerts, audit: res.byId, state: st };
+    return { meters, flights, miles, rently, bills, alerts, audit: res.byId, state: st };
   }
 
   const api = {
     PEOPLE, setPeople, cardName, PROGRAMS, programsAt, earnAt, HEYMAX, heymaxFor, pointsSummary, pointsAlerts, runLabel, runVerb, pointsToUse,
     flyAnywhere, rentCredits, TRAVEL_GURU,
     CARDS, CARD_ORDER, CATS, COUNTRIES, MERCHANTS, PROMOS, DEFAULT_CONFIG, DINING_HS, hsFor,
-    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone, endsSoon,
+    mergeConfig, deepMerge, matchMerchants, promosFor, offerOn, offerList, bigBills, rateFor, recommend, networkGap, defaultCard, audit, status, newState, markWinterDone, endsSoon, cardBills, billHow,
     cardLabel, cardActive, usableBy, holds, welcomeWindows, abroadCat, norm, pct, hkd, addDays, ym, dayLabel, monthLabel,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -726,5 +726,53 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Every offer with an end date has a name for the list", E.PROMOS.filter((p) => p.until && !p.n && !p.title).length, 0);
 }
 
+// Card bills: the last statement of each card, what is left to pay and when, and the statements that should be out.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { bills: {
+    red_a: { on: "2027-03-02", amount: 1200, due: "2027-03-28", auto: 300 },
+    citi: { on: "2027-02-27", amount: 1000.5, due: "2027-03-24" },
+    easy_b: { on: "2027-03-06", amount: 500, due: "2027-03-31", auto: "full", note: "Check the account first." },
+    hs_b: { on: "2027-03-15", amount: 700, due: "2027-04-12", paidOn: "2027-03-20" },
+  } });
+  const bills = (today, c) => E.cardBills(c || cfg, today), alerts = (today, c) => E.status([], c || cfg, today).alerts.filter((a) => a.kind === "bill" || a.kind === "statements");
+  const b = bills("2027-03-24");
+  check("Card bills: soonest first, the paid one kept apart", b.open.map((x) => x.id).join() + " / " + b.list.filter((x) => x.paid).map((x) => x.id).join(), "citi,red_a,easy_b / hs_b");
+  check("Card bills: totals to pay, per holder", b.sum.a + " " + b.sum.b + " " + b.sum.all, "2200.5 500 2700.5");
+  check("Card bills: due today, then within 5 days", alerts("2027-03-24").map((a) => a.level + " " + a.text).join(" | "), "bad Citi Cash Back: HK$1,000.50 due today | warn HSBC Red · Person A: HK$1,200 due on 28 Mar");
+  check("Card bills: says when autopay takes only the minimum", /Autopay takes only HK\$300: pay the full balance yourself/.test(alerts("2027-03-24")[1].sub), true);
+  check("Card bills: a full autopay asks for the money the day before, with its note", alerts("2027-03-27").find((a) => a.id === "easy_b").sub, "Autopay takes it all: keep that much in the paying account the day before. Check the account first.");
+  check("Card bills: overdue, and a full autopay only to check", alerts("2027-04-01").filter((a) => a.kind === "bill").map((a) => a.level + " " + a.text.replace(/^.*: /, "")).join(" | "), "bad HK$1,000.50 was due on 24 Mar | bad HK$1,200 was due on 28 Mar | info HK$500, autopay was due on 31 Mar");
+  const paid = E.deepMerge(cfg, { bills: { citi: { paidOn: "2027-03-24" }, red_a: { paidOn: "2027-03-26" }, easy_b: { paidOn: "2027-03-31" } } });
+  check("Card bills: nothing left once all are paid", bills("2027-03-29", paid).open.length + " " + bills("2027-03-29", paid).sum.all + " " + alerts("2027-03-29", paid).length, "0 0 0");
+  check("Statements: asks for the next one a month later", alerts("2027-03-30", paid).map((a) => a.level + " " + a.text).join(), "info A new statement is out: Citi Cash Back (27 Mar)");
+  check("Statements: more pressing 10 days before it is due", alerts("2027-04-14", paid).map((a) => a.level + " " + a.text + " / " + a.sub.split(". ")[1]).join(), "warn New statements are out: Citi Cash Back (27 Mar), HSBC Red · Person A (2 Apr), HSBC easy · Person B (6 Apr) / The first is due about 24 Apr.");
+  const feb = E.deepMerge(E.mergeConfig(null), { bills: { citi: { on: "2027-01-31", amount: 10, due: "2027-01-31" } } });
+  check("Statements: the 31st becomes the last day of a shorter month", bills("2027-02-01", feb).list[0].nextOn, "2027-02-28");
+  check("Card bills: none without settings", E.status([], E.mergeConfig(null), "2027-03-24").bills.list.length, 0);
+}
+
+// Reviewing past bills: an extra that never came is neither counted nor missed, and a bill that a bonus needed is no mistake.
+{
+  const cfg = E.deepMerge(E.mergeConfig(null), { travelGuru: { a: "go" }, cards: { citi: { status: "active", approvedOn: "2026-09-01", suppCard: true }, hs_a: { status: "active", issuedOn: "2026-11-09", funRegistered: true } }, welcome: { hs_a: E.DINING_HS } });
+  const shop = (o) => T(Object.assign({ date: "2026-12-27", category: "abroad_eea", amount: 3500 }, o));
+  const few = [T({ date: "2026-12-12", card: "hs_a", category: "dining", amount: 20000 }), shop({ card: "hs_a" })], au = E.audit(few, cfg).byId[few[1].id];
+  check("Hindsight: Travel Guru under HK$8,000 -> no HSBC card to regret", au.flagged + " " + E.pct(au.bestNet < 0.005 ? 0 : au.bestNet), "false 0%");
+  const easy = [shop({ card: "easy_a", amount: 1000 })], many = easy.concat(shop({ card: "easy_a", amount: 7500, date: "2026-11-20" }));
+  check("Hindsight: Travel Guru's 3% counts only once HK$8,000 is reached", E.pct(E.audit(easy, cfg).byId[easy[0].id].net) + " / " + E.pct(E.audit(many, cfg).byId[easy[0].id].net), "−1.5% / 1.5%");
+  const meals = [3000, 3000, 2100].map((amount, i) => T({ date: "2026-11-2" + i, card: "hs_a", category: "dining", amount }));
+  check("Hindsight: the restaurant bills a dining offer needed are no mistake", meals.map((m) => E.audit(meals, cfg).byId[m.id].flagged).join(), "false,false,false");
+  const extra = meals.concat(T({ date: "2026-11-25", card: "hs_a", category: "dining", amount: 900 }), T({ date: "2026-11-26", card: "hs_a", category: "dining", amount: 900 }));
+  const later = E.deepMerge(cfg, { cards: { hs_a: { suppCard: true, suppFrom: "2027-01-01" } } }), hers = [3000, 3000, 2100].map((amount, i) => T({ date: "2026-11-2" + i, payer: "b", card: "hs_a", category: "dining", amount }));
+  check("Hindsight: the other phone's bills count too, before the card left it and came back", hers.map((m) => E.audit(hers, later).byId[m.id].flagged).join(), "false,false,false");
+  const noFun = E.deepMerge(cfg, { cards: { hs_a: { funRegistered: false } } });
+  check("Hindsight: a bill beyond what it needed is compared with the best card", E.audit(extra, noFun).byId[extra[4].id].best + " " + E.audit(extra, noFun).byId[extra[0].id].best, "citi hs_a");
+}
+
+// +FUN Dollars: 1 pays HK$1 of the card back.
+{
+  const row = E.pointsSummary([{ program: "fundollars", owner: "a", balance: 1500, expiring: [{ amount: 1500, on: "2028-11-30" }] }], "2026-12-31")[0];
+  check("+FUN Dollars: worth HK$1 each, usable, with their end date", row.value + " " + row.usable + " " + E.runLabel(row, row.next), "1500 true 1,500 +FUN Dollars");
+}
+
 console.log("\n" + (n - fails) + "/" + n + " passed");
 process.exit(fails ? 1 : 0);

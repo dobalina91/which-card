@@ -86,7 +86,7 @@ Balances are documents in the store's `points` collection, one per programme and
 `PROGRAMS` in `engine.js`), `owner` ("a" or "b"), `users` (who may spend it, default the owner), `balance`,
 `expiring` ([{ amount, on }]), `expiresOn` (whole balance), `vouchers`, `progress`, `note`, `asOf`, and `seenUntil`
 (set by "Got it" on an expiry alert: what runs out by that date stays quiet). Update them from the screenshots the
-owner sends. `PROGRAMS` holds what a point is worth in HK$ (`perHkd`, `hkdEach`, an estimate for
+owner sends. `fundollars` (+FUN Dollars) and `rewardcash` are per person. `PROGRAMS` holds what a point is worth in HK$ (`perHkd`, `hkdEach`, an estimate for
 airline miles), the least needed to use it (`min`) and where it can be spent (`at`): the page suggests a balance
 before the card only where it can be spent and only when it reaches `min`.
 
@@ -97,8 +97,8 @@ purchase earned besides the card in the expense's `earn`, per programme: `{ "hey
 Trip Coins on Trip.com, yuu at its partners), the page estimates it until the credited figure is put in. Airline
 miles are not counted.
 
-Expenses come from the monthly HSBC eStatements (PDF) or the transaction CSV from HSBC Online Banking, imported when
-the owner asks, not on a schedule, by the import script kept in the app's database (`tools/wc_import`; the owner's
+Expenses come from the monthly eStatements (PDF: HSBC, Citi Cash Back, Hang Seng Travel+), the transaction CSVs of HSBC
+and Citi or the text of Hang Seng's online portal, imported when the owner asks, not on a schedule, by the import script kept in the app's database (`tools/wc_import`; the owner's
 import skill runs it). HSBC's e-mails in the owner's "Banking" Gmail label cover card-not-present payments only
 (online, in apps), so they are a stopgap until the statement. Skip card-verification charges (HK$1 when
 a card is linked to an app such as HeyMax) and their refunds; a return cancels its purchase; `DCC FEE` lines are left
@@ -113,6 +113,22 @@ Only plane tickets are logged from the Which card tab,
 so Status can follow their FlyAnywhere claim.
 Travel sites (Trip.com, Expedia) ask whether the purchase is a flight: HeyMax pays much less on flights (`flightPer`
 in `HEYMAX`), and Trip Coins too.
+
+## Card bills
+
+`config/main.bills` holds each card's last statement: `{ citi: { on, amount, due, auto, paidOn, note } }` (`on`: the
+statement's day, `amount`: its balance, `auto`: what the bank takes by itself, `"full"`, an amount such as the minimum, or
+`""`). Status lists them with the total to pay, warns 5 days before each due date until someone taps Paid (`paidOn`), and
+asks for the next statement a month and two days after `on`. The import script prints a ready `BILL` line for each
+statement PDF it reads (HSBC, Citi, Hang Seng): write it over that card's entry and keep the other cards, since a write
+replaces the whole map. Amounts stay in the store, never here.
+
+## Status: what's next, totals and targets
+
+To-dos are listed under the person who does them (`who`: "a", "b" or "both"). "Totals and targets" shows each person's caps
+and goals, then what is shared. While both pay with the Winter promo's lead Travel+, the other one shows as on hold.
+Past bills are reviewed against how things ended: a bill that a welcome bonus needed, or one that only Travel Guru's
+extra would have beaten when its HK$8,000 was never reached, is not called a mistake.
 
 ## Monthly check of the rules (1st of each month)
 
@@ -150,7 +166,7 @@ adjust a test for every change.
 5. **Hang Seng Travel+** (hangseng.com): +FUN Dollars 5% at restaurants and abroad, 7% in the Asian destinations,
    after HK$6,000 a month, extra capped at HK$500 a month, promotion end date (`travelPlus.promoEnd`); welcome
    HK$700 +FUN for HK$5,000 in 60 days. On 22 Dec 2026 the card's page still ended the 5% on 31 Dec 2026, with no word
-   on 2027. If it is extended, change `promoEnd` in `engine.js` (both pages follow) and find out whether each card must be
+   on 2027; on 31 Dec a web search still found only the terms that end that day. If it is extended, change `promoEnd` in `engine.js` (both pages follow) and find out whether each card must be
    registered again (`funRegistered`). Each Travel+ can also sit in the other person's phone wallet
    (`cards.hs_a.suppCard`, `cards.hs_b.suppCard`, ticked in Cards and settings): the advice then weighs both cards for
    that payer, and a welcome window that pushes all spending takes the HK$6,000 month as reached for its own card only.
