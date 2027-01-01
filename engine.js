@@ -90,7 +90,8 @@
     payme:         { label: "PayMe top-up", group: "topup", topup: 1, ew: 1, nonHsbcFee: 0.012 },
     ewallet:       { label: "AlipayHK or WeChat Pay top-up", group: "topup", topup: 1, ew: 1 },
     octopus:       { label: "Octopus top-up", group: "topup", topup: 1 },
-    bills:         { label: "Utilities, IRD tax or insurance", group: "bills", bill: 1 },
+    bills:         { label: "Utilities or insurance", group: "bills", bill: 1 },
+    tax:           { label: "Tax bill (Inland Revenue)", group: "bills", bill: 1, ird: 1 },
     rent:          { label: "Rent", group: "bills", rent: 1 },
     red8_abroad:   { label: "Red 8% partner abroad", group: "abroad", inPerson: 1, red8: 1, fx: 1, abroad: "asia7" },
     abroad_asia7:  { label: "Shop abroad: Japan, Korea, Thailand, China, Macau, Taiwan", group: "abroad", inPerson: 1, fx: 1, abroad: "asia7" },
@@ -277,7 +278,7 @@
     { n: "HK Electric", a: ["hk electric", "港燈"], c: "bills" },
     { n: "Towngas", a: ["towngas", "煤氣"], c: "bills" },
     { n: "Water bill", a: ["water supplies", "水務署"], c: "bills" },
-    { n: "Tax (IRD)", a: ["inland revenue", "ird", "稅局"], c: "bills" },
+    { n: "Tax (IRD)", a: ["tax bill", "taxes", "salaries tax", "inland revenue", "ird", "稅局"], c: "tax", o: "tax" },
     { n: "AXA insurance", a: ["axa"], c: "bills" },
     { n: "Rently (rent)", a: ["rently"], c: "rent" },
     // More places on the HeyMax list or in the loyalty programmes below
@@ -529,6 +530,10 @@
     // Taste Gourmet Group (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html).
     tgg(800, 80), tgg(550, 65), tgg(300, 35),
     // Trip.com codes (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html).
+    // Tax bills (hangseng.com/cms/emkt/pmo/grp05/p65/eng/index.html): each registered card's holder, by the total of tax
+    // paid until 31 Mar 2027, the $50 for a first tax payment there included. `later`: credited, not taken off the bill.
+    { id: "tax", n: "Hang Seng tax payment rewards", card: "hs", lead: 1, later: "+FUN Dollars", save: [[10000, 80], [50000, 200], [100000, 300], [200000, 400], [300000, 750]],
+      title: "Tax bills: $80 +FUN Dollars from HK$10,000", text: "Tax bills of HK$10,000 or more in all: pay them in full with the Travel+ in the Hang Seng app (Online Bill Payment). $80 +FUN Dollars, $200 from HK$50,000 ($300 if paid by 10 January), once HK$5,000 has been spent on the card since it was registered. Last year's terms let one card pay both your bills. Skip the instalments: they carry a monthly fee.", until: "2027-03-31" },
     { id: "trip180", n: "Trip.com codes (HK$180 off)", card: "hs", save: [[2000, 180]], title: "HK$180 off from HK$2,000", text: "HK$180 off a hotel, or a flight to or from Hong Kong, of HK$2,000 or more before taxes. Codes: HASEHOTEL180W, HASEFLIGHT180W (flight + hotel: HK$200 with HASEBUNDLE200W). Pay with the Travel+ itself, not Google Pay or Apple Pay, and without Trip Coins. HeyMax may not pay its miles on a booking made with a bank code. The weekly quota renews on Wednesdays at 00:00, Hong Kong time.", until: "2027-01-05" },
     { m: ["mainland china", "thailand china", "shenzhen", "深圳", "nanshan", "macau", "wechat"], n: "WeChat Pay HK vouchers", card: "hs", text: "WeChat Pay HK with the Travel+ linked in it: HK$20 off a payment of HK$200 or more (first time the card is linked), and a HK$10 voucher for a mainland or Macau payment of HK$150 or more (one a day, 5 in all). In Nanshan, Shenzhen: a HK$10 voucher a day, released at 10:00 and 16:00, for payments of HK$100 or more.", until: "2027-02-28" },
     { m: ["mcdonald"], n: "McDonald's", card: "red", text: "McDonald's: a single payment of HK$30 or more on the Red earns Reward+ stamps, up to $30 RewardCash a month.", until: "2026-12-31" },
@@ -562,7 +567,7 @@
     // done). Move this date only once both have registered for the next year.
     redHotEnd: "2027-12-31",
     moneybackVip: { a: false, b: false },
-    travelPlus: { promoEnd: "2026-12-31", monthTarget: 6000, extraCap: 500, monthMode: true },
+    travelPlus: { promoEnd: "2027-06-30", monthTarget: 6000, extraCap: 500, monthMode: true },
     // Hang Seng Winter Spending Rewards (see HS_WINTER): each card's registration day, "" when not registered.
     // `lead`: the Travel+ whose month is filled first (one full month pays more than two half-filled ones).
     // `bank` (private settings only): the period total shown in the Hang Seng app on a given day,
@@ -678,19 +683,20 @@
   }
   // What an offer takes off this bill when it is paid with this card, as a fraction of it (`rate`) and in HK$ (`off`,
   // 0 for two for one). Without an amount the first step counts as met: the answer then says the minimum (`min`).
-  function offerOn(place, cardId, payer, date, amt) {
+  // `lead` offers count one card's own total and spending: only the lead Travel+ gets them.
+  function offerOn(place, cardId, payer, date, amt, cfg) {
     const def = CARDS[cardId];
     if (!place || !def) return null;
     let best = null;
     for (const p of promosFor(place, cardId)) {
-      if (!p.save || !p.onPick || (p.from && date < p.from) || (p.until && date > p.until) || (p.plastic && def.holder !== payer)) continue;
+      if (!p.save || !p.onPick || (p.from && date < p.from) || (p.until && date > p.until) || (p.plastic && def.holder !== payer) || (p.lead && cfg && cfg.hsWinter.lead !== cardId)) continue;
       let min = 0, off = 0, rate = p.save;
       if (Array.isArray(p.save)) {
         const step = amt > 0 ? p.save.filter((x) => amt >= x[0]).pop() : p.save[0];
         if (!step) continue;
         min = step[0]; off = step[1]; rate = off / (amt || min);
       }
-      if (!best || rate > best.rate) best = { rate, off, min, plastic: !!p.plastic };
+      if (!best || rate > best.rate) best = { rate, off, min, plastic: !!p.plastic, later: p.later || "" };
     }
     return best;
   }
@@ -897,6 +903,7 @@
         const u = st.redUse(cardId, ym(date));
         if (cat.ew) { why.push("Red earns nothing on e-wallet top-ups"); }
         else if (cat.wallet) { why.push("Red earns nothing on purchases paid through AlipayHK, WeChat Pay or PayMe"); }
+        else if (cat.ird) { why.push("HSBC gives no RewardCash on tax bills"); }
         else if (cat.bill || cat.rent || catId === "octopus" || cat.telecom) { rebate = 0.004; why.push("Bills and top-ups earn the basic 0.4% on Red"); }
         else if (cat.red8) {
           const left = Math.max(0, 1250 - u.red8);
@@ -919,6 +926,7 @@
       case "easy": {
         const p = def.holder;
         if (cat.ew) { why.push("No RewardCash on e-wallet top-ups"); break; }
+        if (cat.ird) { why.push("HSBC gives no RewardCash on tax bills"); break; }
         rebate = 0.004;
         if (redHotApplies(p, cat, cfg, date)) {
           const left = Math.max(0, 100000 - st.redHotYtd(p, yr(date)));
@@ -1177,7 +1185,7 @@
     const ids = candidates(payer, catId, cfg, date);
     // The card a past bill was paid with could be used that day, whatever the settings say now (a card back in a phone).
     if (q.hind && !ids.includes(q.hind.card)) ids.push(q.hind.card);
-    const opts = ids.map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount) }));
+    const opts = ids.map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount, cfg) }));
     if (!opts.length) return null;
     const worth = (o) => o.net + (o.offer ? o.offer.rate : 0);
     // On a tie, the payer's own card first (two Travel+ cards: each one's caps and Winter months stay with its holder).
