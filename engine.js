@@ -552,9 +552,7 @@
     { m: ["hk express"], n: "HK Express code (15% off)", card: "red", text: "HK Express with an HSBC card: up to 15% off selected flights with the code HSBC2701, booked on 8, 9 or 10 January.", until: "2027-01-10" },
     { m: ["hk express"], n: "HK Express monthly code (HSBC)", card: "red", text: "HK Express with an HSBC card: the code HSBCUO27 opens a sale on selected flights on the second Friday of each month.", from: "2027-02-01", until: "2027-12-31" },
     { m: ["hk express"], card: "red", text: "HK Express flights: buy in-flight food for HK$30 or more with the physical Red card and get a free drink.", until: "" },
-    { m: ["trip.com", "tripcom"], n: "Trip.com 5% off", card: "hs", text: "Trip.com with the Hang Seng Travel+: 5% off hotels and 1.5% off flights.", until: "2026-12-31" },
-    { m: ["expedia", "hotels.com"], n: "Expedia and Hotels.com", card: "hs", text: "Expedia and Hotels.com with the Hang Seng Travel+: up to 8% off hotels with the card's promo code.", until: "2026-12-31" },
-    { m: ["starbucks"], n: "Starbucks at the airport", card: "hs", text: "Starbucks at Hong Kong airport: drink and food combo for HK$10 with the physical Travel+ card.", until: "2026-12-31" },
+    { m: ["starbucks"], n: "Starbucks at the airport", card: "hs", text: "Starbucks at Hong Kong airport: a Grande drink and a food item for HK$10, or a free upgrade to Venti, with the physical Travel+ card and a same-day or next-day boarding pass (up to twice a month).", until: "2027-06-30" },
     { m: ["parknshop", "watsons", "fortress"], card: "easy", text: "MoneyBack member days: up to 8% off at PARKnSHOP and Watsons, 5% at Fortress, above a minimum spend.", until: "" },
     // Tips are facts about paying there, not offers.
     { m: ["taobao", "tmall"], tip: 1, text: "Paying from the AlipayHK balance or a linked bank account costs 1% instead of 1.5%, but earns no card rewards.", until: "" },
