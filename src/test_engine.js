@@ -600,10 +600,10 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const au = E.audit(paid, cfg).byId;
   check("Offer: a bill paid with the offer's card is no mistake", au[paid[0].id].flagged + " " + au[paid[1].id].flagged, "false true");
   const ids = new Set(E.PROMOS.map((p) => p.id).filter(Boolean));
-  const used = new Set(E.MERCHANTS.map((m) => m.o).filter(Boolean));
-  check("Offers: every place has its offer, every offer has places", E.MERCHANTS.filter((m) => m.o && !ids.has(m.o)).length + " " + [...ids].filter((x) => !used.has(x)).length, "0 0");
+  const used = E.MERCHANTS.flatMap((m) => m.o || []);
+  check("Offers: every place has its offer, every offer has places", used.filter((o) => !ids.has(o)).length + " " + [...ids].filter((x) => !used.includes(x)).length, "0 0");
   const list = (p, d, c) => E.offerList(p, d, c || cfg).map((g) => g.names.length).join(" ");
-  check("Offers list: hotels, then the three steps, then tax bills and Trip.com until 5 January", list("b", "2026-12-22") + " | " + list("b", "2027-01-06") + " | " + list("b", "2027-03-01"), "7 5 8 12 1 1 | 7 5 8 12 1 | 5 8 12 1");
+  check("Offers list: hotels, the three steps, tax bills, Trip.com; in January HSBC's Cathay, hotel and Broadway offers", list("b", "2026-12-22") + " | " + list("b", "2027-01-06") + " | " + list("b", "2027-03-01"), "7 5 8 12 1 1 | 7 5 8 12 1 1 1 1 | 5 8 12 1 1");
   // Tax bills: nothing on the other cards; the lead Travel+ gives +FUN Dollars from HK$10,000, until 31 March 2027.
   const both = E.deepMerge(cfg, { cards: { hs_a: { suppCard: true } } });
   const tax = (payer, date, amount) => { const st = E.audit([], both).state, r = E.recommend({ payer, date, catId: "tax", amount, flags: {}, place: "Tax (IRD)" }, st, both); return r.pick.offer ? r.pick.id + " $" + r.pick.offer.off : "none " + r.pick.net; };
@@ -613,7 +613,19 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Tax: over after 31 March", tax("a", "2027-04-01", 60000), "none 0");
   check("Tax: credited later, not taken off the bill", E.offerOn("Tax (IRD)", "hs_a", "a", "2027-01-15", 12000, both).later, "+FUN Dollars");
   check("Travel+ 5–7%: renewed until 30 June 2027", PROMO_END, "2027-06-30");
-  check("Offers list: nothing without a Travel+", E.offerList("a", "2027-01-06", E.mergeConfig(null)).length, 0);
+  check("Offers list: without a Travel+, only HSBC's", E.offerList("a", "2027-01-06", E.mergeConfig(null)).map((g) => g.names.join()).join(" "), "Cathay Pacific Trip.com Broadway");
+  // HSBC's codes, read on 1 January 2027: any HSBC card gets them, the Red adds its 4% online.
+  const buy = (place, catId, amount, date, o) => line(go(Object.assign({ place, catId, amount, date }, o)));
+  check("Cathay: HK$800 off from HK$10,000 with the Red, for both", buy("Cathay Pacific", "online_hk", 12000, "2027-01-08", { flags: { flight: 1 } }) + ", " + buy("Cathay Pacific", "online_hk", 12000, "2027-01-08", { payer: "b", flags: { flight: 1 } }), "red_a offer HK$800, red_b offer HK$800");
+  check("Cathay: nothing under HK$10,000, nor in 2028", [E.offerOn("Cathay Pacific", "red_a", "a", "2027-01-08", 9900), E.offerOn("Cathay Pacific", "red_a", "a", "2028-01-02", 12000)].join(), ",");
+  check("Trip.com hotels: HK$250 off from HK$1,000, HK$300 from HK$2,500", [999, 1000, 2499, 2500, 9000].map((x) => (E.offerOn("Trip.com", "red_a", "a", "2027-01-05", x) || { off: 0 }).off).join(), "0,250,250,300,300");
+  check("Trip.com hotels: on 5 January the Red's code beats the Travel+'s last day", buy("Trip.com", "online_hk", 3000, "2027-01-05"), "red_a offer HK$300");
+  check("Trip.com hotels: not on flights, from 5 January to 12 February", [["2027-01-08", { flight: 1 }], ["2027-01-04", {}], ["2027-02-13", {}]].map(([d, f]) => E.offerOn("Trip.com", "red_a", "a", d, 3000, null, f)).join(), ",,");
+  check("Broadway: 3%, 4% then 6% extra, each with its most", [3400, 3500, 5000, 8000, 10000, 20000].map((x) => (E.offerOn("Broadway", "easy_a", "a", "2027-01-15", x) || { off: 0 }).off).join(), "0,105,120,320,600,900");
+  check("Broadway: a HK$10,000 TV goes on the easy, credited later", buy("Broadway", "home", 10000, "2027-01-15") + " " + E.offerOn("Broadway", "easy_a", "a", "2027-01-15", 10000).later + ", " + buy("Broadway", "home", 10000, "2027-01-15", { payer: "b" }), "easy_a offer HK$600 RewardCash, easy_b offer HK$600");
+  check("Broadway: over after 28 February", E.offerOn("Broadway", "easy_a", "a", "2027-03-01", 10000), null);
+  check("Klook and HK Express codes are shown, McDonald's stamps go on", [["Klook", "HSBC27AEL"], ["HK Express", "HSBC2701"], ["McDonald's", "stamps"]].map(([n, k]) => E.promosFor(n, "red_a").some((p) => p.text.includes(k) && (!p.until || p.until >= "2027-01-08"))).join(), "true,true,true");
+  check("Red partners: Marugame Seimen and Yakiniku Yamagyu", ["marugame", "yamagyu"].map((q) => { const m = E.matchMerchants(q, [])[0]; return m.name + " " + m.cat; }).join(), "Marugame Seimen red8_dining,Yakiniku Yamagyu red8_dining");
 }
 
 // Winter promo with two Travel+ cards: the lead card first, a hint when no amount is typed, the bank's own total.
@@ -726,15 +738,15 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const keys = (g) => g.map((x) => x.on + ": " + x.items.map((i) => i.key.split("@")[0]).join("+")).join(" | ");
   check("Ends soon: nothing 15 days before", ends("2026-12-16").length, 0);
   const a = ends("2026-12-17");
-  check("Ends soon: one alert per date, 14 days before", a.length + " " + a[0].level + " " + a[0].text, "1 warn Ends on 31 Dec: the Travel+ 5–7%, Travel Guru's extra abroad, 4 offers");
+  check("Ends soon: one alert per date, 14 days before", a.length + " " + a[0].level + " " + a[0].text, "1 warn Ends on 31 Dec: the Travel+ 5–7%, Travel Guru's extra abroad, 3 offers");
   check("Ends soon: the last day says today", /^Ends today: /.test(ends("2026-12-31")[0].text), true);
   check("Ends soon: gone the day after", ends("2027-01-01").some((x) => /5–7%/.test(x.text)), false);
-  check("Ends soon: a single offer is named, for information", ends("2027-01-01").map((x) => x.level + " " + x.text).join(), "info Ends on 5 Jan: Trip.com codes (HK$180 off)");
+  check("Ends soon: a single offer is named, for information", ends("2027-01-01").map((x) => x.level + " " + x.text).join(" / "), "info Ends on 5 Jan: Trip.com codes (HK$180 off) / info Ends on 10 Jan: HK Express code (15% off)");
   check("Ends soon: \"Got it\" keeps it quiet", ends("2026-12-20", E.deepMerge(cfg, { seenEnds: a[0].ids })).length, 0);
   check("Ends soon: a new end date warns again", ends("2027-12-20", E.deepMerge(cfg, { seenEnds: a[0].ids, travelPlus: { promoEnd: "2027-12-31" } })).some((x) => /5–7%/.test(x.text)), true);
   check("Ends soon: only what these two use", /Guru/.test(ends("2026-12-17", E.deepMerge(cfg, { travelGuru: { a: "" } }))[0].text), false);
   check("Ends soon: Red Hot early enough to register again", ends("2027-11-17").map((x) => x.text).join() + " / " + ends("2027-11-15").length, "Ends on 31 Dec: Red Hot Rewards 5X / 0");
-  check("Monthly check: everything that ends within 45 days", keys(E.endsSoon("2027-01-20", null, 45)) + " | " + keys(E.endsSoon("2026-12-23", null, 45)), "2027-02-28: winter+offers | 2026-12-31: hs5+guru+offers | 2027-01-05: offers");
+  check("Monthly check: everything that ends within 45 days", keys(E.endsSoon("2027-01-20", null, 45)) + " | " + keys(E.endsSoon("2026-12-23", null, 45)), "2027-02-12: offers | 2027-02-28: winter+offers | 2026-12-31: hs5+guru+offers | 2027-01-05: offers | 2027-01-10: offers");
   check("Every offer with an end date has a name for the list", E.PROMOS.filter((p) => p.until && !p.n && !p.title).length, 0);
 }
 

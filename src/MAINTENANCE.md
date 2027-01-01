@@ -151,7 +151,8 @@ Look at the bank's own page first, then recent articles (MoneyHero, Flyformiles,
 adjust a test for every change.
 
 1. **HSBC Red** (hsbc.com.hk/credit-cards/products/red/): 4% online on the first HK$10,000 a month, then 0.4%;
-   8% at the designated merchants on the first HK$1,250 a month (list in `MERCHANTS`, "Red 8%"); e-wallet payments
+   8% at the designated merchants on the first HK$1,250 a month (list in `MERCHANTS`, "Red 8%", read on 1 Jan 2027; new
+   ones also go in the import script); McDonald's stamps (no end date on the page); e-wallet payments
    (AlipayHK, WeChat Pay, PayMe) excluded from 4%; 1.95% foreign-currency fee; 1% fee on HKD bills from overseas merchants.
    No RewardCash on tax bills with any HSBC card (RewardCash terms, clause 7(d)): category `tax`, apart from `bills`.
    Open question: one article (HK01, Oct 2026) says the Red earns 4% on Taobao paid through AlipayHK; not tested yet.
@@ -184,12 +185,21 @@ adjust a test for every change.
    offers, and the shopping rates in `HEYMAX` when heymax.ai shows them (they were read from the app).
 10. **Offers** in `PROMOS`: remove the ones past their `until` date, update dates that were extended. An offer with
     `save` (money off the bill) picks its card at the places that carry its `id` (`o` in `MERCHANTS`); `plastic` ones
-    need the card itself; `more` on a place is the other offer to choose there (a set menu); `title` lists it under "Hang Seng offers to use". Read on 22 Dec 2026: Taste Gourmet Group
+    need the card itself, `hotel` ones don't count on flights; a step can be a share of the bill with the most it pays
+    (`[3500, 0.03, 120]`), and `o` a list of ids; `more` on a place is the other offer to choose there (a set menu);
+    `title` lists it under "Offers to use". Read on 22 Dec 2026: Taste Gourmet Group
     (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html, until 30 Apr 2027), Trip.com codes
     (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html, until 5 Jan), two for one at hotels and WeChat Pay HK (Hang Seng
     app, until 28 Feb). The hotel and WeChat Pay HK offers were read from the app's summary, not from their full terms.
     Tax payment rewards (hangseng.com/cms/emkt/pmo/grp05/p65/eng/index.html, until 31 Mar 2027, registration needed): `later`
     because they are credited, `lead` because one card's own total counts. They come back every year around 25 November.
+    HSBC's offers, read on 1 Jan 2027: the list at redhotoffers.hsbc.com.hk/en/offer?offerCategory=latest-offers&offerCardType=red%2Ceasy
+    loads with a script, so a plain page reader shows it empty: open it in a real browser. Each offer's own page reads
+    fine without one (/en/offer/travel-offer/, /en/offer/broadway/…); older addresses still show last year's terms.
+    In `PROMOS`: Cathay, Klook and HK Express codes (until 31 Dec 2027), Trip.com hotels (5 Jan to 12 Feb, a new round
+    about every two months), Broadway (until 28 Feb, registration needed). Left out, since another card pays more there:
+    Winter rewards (3% more at restaurants, at most $150, once HK$15,000 is spent), mainland China (3% more at
+    restaurants; on 1 Jan 2027 the page still showed the terms of July to December 2026), tax (from HK$30,000), Mannings, SOGO.
     Left out on purpose, read again on 1 Jan 2027: the insurance rewards ($50 from HK$10,000 of premiums), the bill
     payment rewards (0.4% more from HK$1,500 a month paid in Hang Seng e-Banking), spending instalments (a monthly fee).
 11. **Flight agencies that charge by card network** (Mytrip, Gotogate, BudgetAir, Flightnetwork, eDreams, Opodo,
@@ -206,7 +216,7 @@ adjust a test for every change.
     KFC, Pizza Hut, PHD).
 13. **HSBC Travel Guru** (redhotoffers.hsbc.com.hk, Travel Guru): extra RewardCash in shops abroad (GO 3%, GING 4%,
     GURU 6%; caps $500, $1,200, $2,200) once HK$8,000 is spent within 3 consecutive months; offer period to
-    `travelGuruEnd` (31 Dec 2026; the terms read on 23 Dec 2026 say nothing on 2027). Members per person in `config/main.travelGuru`.
+    `travelGuruEnd` (31 Dec 2026; the page says nothing on 2027, read again on 1 Jan 2027). Members per person in `config/main.travelGuru`.
 14. **PayMe top-ups** (payme.hsbc.com.hk): free with an HSBC credit card, up to HK$5,000 a month; other cards pay
     PayMe 1.2%, up to HK$1,000 a month (`CATS.payme`). Like every top-up, they never count toward a welcome offer.
 15. **Hang Seng Winter Spending Rewards** (hangseng.com/cms/emkt/pmo/grp05/p52/eng/index.html, until 28 Feb 2027):
