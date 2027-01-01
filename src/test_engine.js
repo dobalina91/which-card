@@ -1,5 +1,8 @@
 // Scenario checks for the rules engine. Run: node test_engine.js
 const E = require("./engine.js");
+// The scenarios below were written for the Travel+ programme that ended on 31 December 2026: they keep that date.
+const PROMO_END = E.DEFAULT_CONFIG.travelPlus.promoEnd;
+E.DEFAULT_CONFIG.travelPlus.promoEnd = "2026-12-31";
 let fails = 0, n = 0;
 function check(name, got, want) {
   n++;
@@ -455,7 +458,7 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const dc = E.defaultCard("a", d, E.audit(monthDone, cfg).state, cfg);
   check("Default card once the month is reached: Citi, then Travel+ from the 1st", dc.id + " -> " + (dc.next && dc.next.id) + " from " + (dc.next && dc.next.from), "citi -> hs_a from 2026-12-01");
   check("Immigration Department (online visa fee) -> online Hong Kong", (E.matchMerchants("Immigration Department", [])[0] || {}).cat, "online_hk");
-  check("Bills label names IRD tax", E.CATS.bills.label, "Utilities, IRD tax or insurance");
+  check("Tax bills have their own category", E.CATS.bills.label + " / " + E.CATS.tax.label + " / " + E.MERCHANTS.find((m) => m.n === "Tax (IRD)").c, "Utilities or insurance / Tax bill (Inland Revenue) / tax");
 }
 
 // Hang Seng Winter Spending Rewards: bills of HK$500+ on the Travel+ from its registration day, per calendar month.
@@ -600,7 +603,16 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const used = new Set(E.MERCHANTS.map((m) => m.o).filter(Boolean));
   check("Offers: every place has its offer, every offer has places", E.MERCHANTS.filter((m) => m.o && !ids.has(m.o)).length + " " + [...ids].filter((x) => !used.has(x)).length, "0 0");
   const list = (p, d, c) => E.offerList(p, d, c || cfg).map((g) => g.names.length).join(" ");
-  check("Offers list: hotels, then the three steps, then Trip.com until 5 January", list("b", "2026-12-22") + " | " + list("b", "2027-01-06") + " | " + list("b", "2027-03-01"), "7 5 8 12 1 | 7 5 8 12 | 5 8 12");
+  check("Offers list: hotels, then the three steps, then tax bills and Trip.com until 5 January", list("b", "2026-12-22") + " | " + list("b", "2027-01-06") + " | " + list("b", "2027-03-01"), "7 5 8 12 1 1 | 7 5 8 12 1 | 5 8 12 1");
+  // Tax bills: nothing on the other cards; the lead Travel+ gives +FUN Dollars from HK$10,000, until 31 March 2027.
+  const both = E.deepMerge(cfg, { cards: { hs_a: { suppCard: true } } });
+  const tax = (payer, date, amount) => { const st = E.audit([], both).state, r = E.recommend({ payer, date, catId: "tax", amount, flags: {}, place: "Tax (IRD)" }, st, both); return r.pick.offer ? r.pick.id + " $" + r.pick.offer.off : "none " + r.pick.net; };
+  check("Tax: under HK$10,000, no card gives anything", tax("a", "2027-01-15", 8000) + ", " + tax("b", "2027-01-15", 8000), "none 0, none 0");
+  check("Tax: from HK$10,000, the lead Travel+ for both", tax("a", "2027-01-15", 12000) + ", " + tax("b", "2027-01-15", 12000), "hs_a $80, hs_a $80");
+  check("Tax: the steps", [50000, 100000, 250000, 300000].map((x) => tax("a", "2027-01-15", x)).join(), "hs_a $200,hs_a $300,hs_a $400,hs_a $750");
+  check("Tax: over after 31 March", tax("a", "2027-04-01", 60000), "none 0");
+  check("Tax: credited later, not taken off the bill", E.offerOn("Tax (IRD)", "hs_a", "a", "2027-01-15", 12000, both).later, "+FUN Dollars");
+  check("Travel+ 5–7%: renewed until 30 June 2027", PROMO_END, "2027-06-30");
   check("Offers list: nothing without a Travel+", E.offerList("a", "2027-01-06", E.mergeConfig(null)).length, 0);
 }
 

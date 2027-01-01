@@ -50,7 +50,7 @@
   const CAT_SHORT = {
     dining: "Restaurant or bar", dining_hotel: "Hotel restaurant", grocery: "Supermarket", retail: "Shop", taxi: "Taxi",
     hotel_hk: "Hotel stay", online_hk: "Online, HK site", online_fx_hkd: "Online, overseas site (HKD)", online_fx: "Online, foreign currency", wallet_buy: "Paid via AlipayHK or WeChat Pay",
-    payme: "PayMe top-up", ewallet: "AlipayHK or WeChat Pay top-up", octopus: "Octopus top-up", bills: "Bill", taobao: "Taobao via AlipayHK",
+    payme: "PayMe top-up", ewallet: "AlipayHK or WeChat Pay top-up", octopus: "Octopus top-up", bills: "Bill", tax: "Tax bill", taobao: "Taobao via AlipayHK",
   };
   // Kinds of place offered when a name isn't in the list (Taobao is a shop, not a kind of place).
   const PICK_CATS = Object.keys(CAT_SHORT).filter((c) => c !== "taobao");
@@ -375,6 +375,7 @@
     const v = backOf(o.net, amount);
     const per = amount ? "" : " per HK$100";
     // An offer takes money off the bill itself: that comes first, then what the card gives back.
+    if (o.offer && o.offer.later) return [E.hkd(o.offer.off), "in " + o.offer.later + (amount ? "" : ", from a bill of " + E.hkd(o.offer.min))];
     if (o.offer) {
       const how = o.offer.plastic ? " with the plastic card" : "";
       return o.offer.off ? [E.hkd(o.offer.off), amount ? "off the bill" + how + ", plus " + money(v) + " back" : "off a bill of " + E.hkd(o.offer.min) + " or more" + how] : ["2 for 1", "buy 1, get 1 free"];
@@ -439,7 +440,7 @@
     const earned = E.earnAt(sel.name, amount, tripKind(sel));
     const earnedValue = earned.reduce((s, x) => s + x.value, 0);
     const hmValue = hm && hm.value > 0 ? hm.value : 0;
-    const off = amount && p.offer ? p.offer.off : 0; // HK$ taken off the bill on the spot
+    const off = amount && p.offer && !p.offer.later ? p.offer.off : 0; // HK$ taken off the bill on the spot
     const total = amount && p.net > 0 && (hmValue || earnedValue || off)
       ? '<p class="total">In all: about <b>' + esc(money(hmValue + earnedValue + off + p.net * amount)) + "</b> back" +
         esc((off ? ", with " + E.hkd(off) + " off the bill" : "") + earned.map((x) => ", with " + money(x.value) + " in " + E.PROGRAMS[x.program].useName).join("")) + ".</p>" : "";
@@ -569,7 +570,8 @@
       "payme = topping up PayMe",
       "ewallet = topping up AlipayHK or WeChat Pay",
       "octopus = topping up an Octopus card",
-      "bills = utilities, tax, insurance or government payments",
+      "bills = utilities, insurance or government payments",
+      "tax = tax bill paid to the Inland Revenue",
       "telecom = mobile phone, broadband or pay-TV bill",
       "label = what the place is, at most 6 words, in English. flight = true when it sells plane tickets. confidence = 0 to 1.",
       "If you do not recognise the name, guess from its words and give a confidence below 0.5.",

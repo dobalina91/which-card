@@ -153,6 +153,7 @@ adjust a test for every change.
 1. **HSBC Red** (hsbc.com.hk/credit-cards/products/red/): 4% online on the first HK$10,000 a month, then 0.4%;
    8% at the designated merchants on the first HK$1,250 a month (list in `MERCHANTS`, "Red 8%"); e-wallet payments
    (AlipayHK, WeChat Pay, PayMe) excluded from 4%; 1.95% foreign-currency fee; 1% fee on HKD bills from overseas merchants.
+   No RewardCash on tax bills with any HSBC card (RewardCash terms, clause 7(d)): category `tax`, apart from `bills`.
    Open question: one article (HK01, Oct 2026) says the Red earns 4% on Taobao paid through AlipayHK; not tested yet.
 2. **HSBC Red Hot Rewards of Your Choice** (hsbc.com.hk/credit-cards/rewards/your-choice/): 5X (2% extra) up to
    HK$100,000 a year; the Home list of merchants (in `MERCHANTS`). HSBC runs it by calendar year and asks everyone to
@@ -168,9 +169,10 @@ adjust a test for every change.
    HK$4,000 in 30 days) and its activation deadline (`DEFAULT_CONFIG.welcome.citi`).
 5. **Hang Seng Travel+** (hangseng.com): +FUN Dollars 5% at restaurants and abroad, 7% in the Asian destinations,
    after HK$6,000 a month, extra capped at HK$500 a month, promotion end date (`travelPlus.promoEnd`); welcome
-   HK$700 +FUN for HK$5,000 in 60 days. On 22 Dec 2026 the card's page still ended the 5% on 31 Dec 2026, with no word
-   on 2027; on 31 Dec a web search still found only the terms that end that day. If it is extended, change `promoEnd` in `engine.js` (both pages follow) and find out whether each card must be
-   registered again (`funRegistered`). Each Travel+ can also sit in the other person's phone wallet
+   HK$700 +FUN for HK$5,000 in 60 days. Renewed for 1 Jan to 30 Jun 2027 (terms of 01/2027, read on
+   1 Jan 2027): same rates, same HK$6,000 a month, same cap, in shops and restaurants in person. Each card has to be registered
+   again for each period (`funRegistered`; done for both on 1 Jan 2027). In June, look for the next terms: they came out
+   on the first day last time. Then change `promoEnd` in `engine.js` (both pages follow). Each Travel+ can also sit in the other person's phone wallet
    (`cards.hs_a.suppCard`, `cards.hs_b.suppCard`, ticked in Cards and settings): the advice then weighs both cards for
    that payer, and a welcome window that pushes all spending takes the HK$6,000 month as reached for its own card only.
 6. **Hong Kong Tramways**: HK$2.30 with a Visa card, HK$3.30 otherwise (`CATS.tram`).
@@ -186,8 +188,10 @@ adjust a test for every change.
     (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html, until 30 Apr 2027), Trip.com codes
     (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html, until 5 Jan), two for one at hotels and WeChat Pay HK (Hang Seng
     app, until 28 Feb). The hotel and WeChat Pay HK offers were read from the app's summary, not from their full terms.
-    Left out on purpose: the insurance and bill payment rewards ($50 from HK$10,000 of premiums), spending instalments
-    (a monthly fee).
+    Tax payment rewards (hangseng.com/cms/emkt/pmo/grp05/p65/eng/index.html, until 31 Mar 2027, registration needed): `later`
+    because they are credited, `lead` because one card's own total counts. They come back every year around 25 November.
+    Left out on purpose, read again on 1 Jan 2027: the insurance rewards ($50 from HK$10,000 of premiums), the bill
+    payment rewards (0.4% more from HK$1,500 a month paid in Hang Seng e-Banking), spending instalments (a monthly fee).
 11. **Flight agencies that charge by card network** (Mytrip, Gotogate, BudgetAir, Flightnetwork, eDreams, Opodo,
     GO Voyages: `netFees` in `MERCHANTS`). Their fees show only at checkout, so the page asks for them; keep the list
     current and add any other site known to charge Mastercard and Visa differently.
