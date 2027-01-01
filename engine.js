@@ -119,6 +119,8 @@
     { n: "Sushiro", a: ["sushiro", "壽司郎"], c: "red8_dining" },
     { n: "TamJai SamGor Mixian", a: ["tamjai samgor", "samgor", "譚仔三哥"], c: "red8_dining" },
     { n: "TamJai Yunnan Mixian", a: ["tamjai yunnan", "tamjai", "tam jai", "譚仔雲南", "譚仔"], c: "red8_dining" },
+    { n: "Marugame Seimen", a: ["marugame seimen", "marugame", "丸龜製麵", "丸亀製麺"], c: "red8_dining" },
+    { n: "Yakiniku Yamagyu", a: ["yakiniku yamagyu", "yamagyu"], c: "red8_dining" },
     { n: "Bakehouse", a: ["bakehouse"], c: "red8" },
     { n: "Decathlon", a: ["decathlon", "迪卡儂"], c: "red8" },
     { n: "NAMCO", a: ["namco"], c: "red8" },
@@ -153,7 +155,7 @@
     { n: "Japan Home Centre (JHC)", a: ["jhc", "japan home centre", "japan home"], c: "home" },
     { n: "at.home", a: ["at.home", "at home"], c: "home" },
     { n: "City Life", a: ["city life"], c: "home" },
-    { n: "Broadway", a: ["broadway", "百老匯"], c: "home" },
+    { n: "Broadway", a: ["broadway", "百老匯"], c: "home", o: "broadway" },
     { n: "Chung Yuen Electrical", a: ["chung yuen", "中原電器"], c: "home" },
     { n: "Wai Ming Electrical", a: ["wai ming"], c: "home" },
     { n: "Suning", a: ["suning", "蘇寧"], c: "home" },
@@ -186,7 +188,7 @@
     { n: "Pacific Coffee", a: ["pacific coffee"], c: "dining" },
     { n: "Café de Coral", a: ["cafe de coral", "大家樂"], c: "dining" },
     { n: "Maxim's", a: ["maxims", "maxim", "美心"], c: "dining" },
-    // Places where a Hang Seng card takes money off the bill: `o` is the offer's id in PROMOS, `more` the other offer to
+    // Places where a card takes money off the bill: `o` is the offer's id in PROMOS (or a list of ids), `more` the other offer to
     // choose from there (a set menu; `treat`: a free item, without the set menus' excluded days). Remove an offer's places with it, except the ones worth keeping for their category.
     { n: "Garden Café (Conrad)", a: ["garden cafe", "conrad garden cafe", "conrad"], c: "dining_hotel", o: "b1g1_garden" },
     { n: "Brasserie on the Eighth (Conrad)", a: ["brasserie on the eighth", "brasserie on the 8th", "vive le brunch"], c: "dining_hotel", o: "b1g1_brasserie" },
@@ -231,8 +233,8 @@
     { n: "Klook", a: ["klook"], c: "online_hk" },
     // Visa and extension-of-stay fees paid online: an online payment, so the Red's 4%.
     { n: "Immigration Department", a: ["immigration department", "immigration", "immd", "入境事務處", "入境處"], c: "online_hk" },
-    { n: "Trip.com", a: ["trip.com", "tripcom", "攜程"], c: "online_hk", o: "trip180" },
-    { n: "Cathay Pacific", a: ["cathay pacific", "cathay", "國泰"], c: "online_hk", f: { flight: 1 } },
+    { n: "Trip.com", a: ["trip.com", "tripcom", "攜程"], c: "online_hk", o: ["trip180", "triphotel"] },
+    { n: "Cathay Pacific", a: ["cathay pacific", "cathay", "國泰"], c: "online_hk", f: { flight: 1 }, o: "cathay800" },
     { n: "HK Express", a: ["hk express", "hkexpress", "香港快運"], c: "online_hk", f: { flight: 1 } },
     { n: "HKTaxi app", a: ["hktaxi"], c: "online_hk" },
     // Paid through AlipayHK: it counts as an e-wallet payment, and Taobao adds its own fee.
@@ -509,9 +511,10 @@
     return out;
   }
 
-  /* ---------- promotions (checked December 2026) ---------- */
+  /* ---------- promotions (Hang Seng: checked December 2026; HSBC: 1 January 2027) ---------- */
   // An offer applies to the places that carry its `id` (`o` in MERCHANTS) or whose name contains one of `m`.
-  // `save` is what the card takes off the bill: steps of [smallest bill, HK$ off], or 0.5 for two for one. The advice
+  // `save` is what the card takes off the bill: steps of [smallest bill, HK$ off], of [smallest bill, share of it, most
+  // HK$ it pays], or 0.5 for two for one. `hotel`: not on flights. The advice
   // then weighs that saving, so the card is picked for it (offerOn). `plastic`: only the card itself gets it, not a phone.
   // `title` lists the offer and its places on the first screen (offerList). `n` names an offer with an end date in the
   // list of what ends soon (endsSoon); the title does when there is no `n`.
@@ -536,7 +539,18 @@
       title: "Tax bills: $80 +FUN Dollars from HK$10,000", text: "Tax bills of HK$10,000 or more in all: pay them in full with the Travel+ in the Hang Seng app (Online Bill Payment). $80 +FUN Dollars, $200 from HK$50,000 ($300 if paid by 10 January), once HK$5,000 has been spent on the card since it was registered. Last year's terms let one card pay both your bills. Skip the instalments: they carry a monthly fee.", until: "2027-03-31" },
     { id: "trip180", n: "Trip.com codes (HK$180 off)", card: "hs", save: [[2000, 180]], title: "HK$180 off from HK$2,000", text: "HK$180 off a hotel, or a flight to or from Hong Kong, of HK$2,000 or more before taxes. Codes: HASEHOTEL180W, HASEFLIGHT180W (flight + hotel: HK$200 with HASEBUNDLE200W). Pay with the Travel+ itself, not Google Pay or Apple Pay, and without Trip Coins. HeyMax may not pay its miles on a booking made with a bank code. The weekly quota renews on Wednesdays at 00:00, Hong Kong time.", until: "2027-01-05" },
     { m: ["mainland china", "thailand china", "shenzhen", "深圳", "nanshan", "macau", "wechat"], n: "WeChat Pay HK vouchers", card: "hs", text: "WeChat Pay HK with the Travel+ linked in it: HK$20 off a payment of HK$200 or more (first time the card is linked), and a HK$10 voucher for a mainland or Macau payment of HK$150 or more (one a day, 5 in all). In Nanshan, Shenzhen: a HK$10 voucher a day, released at 10:00 and 16:00, for payments of HK$100 or more.", until: "2027-02-28" },
-    { m: ["mcdonald"], n: "McDonald's", card: "red", text: "McDonald's: a single payment of HK$30 or more on the Red earns Reward+ stamps, up to $30 RewardCash a month.", until: "2026-12-31" },
+    { m: ["mcdonald"], n: "McDonald's", card: "red", text: "McDonald's: a single payment of HK$30 or more on the Red earns Reward+ stamps, up to $30 RewardCash a month.", until: "" },
+    // HSBC's offers (redhotoffers.hsbc.com.hk, read on 1 January 2027): any HSBC credit card gets them, `card` is the one
+    // that pays most there. Broadway counts purchases of HK$500 or more, each card on its own, once registered.
+    { id: "cathay800", n: "Cathay Pacific code (HK$800 off)", card: "red", save: [[10000, 800]], title: "HK$800 off from HK$10,000",
+      text: "HK$800 off a booking of HK$10,000 or more on cathaypacific.com with the code HSBC800, paid with an HSBC card. Only the first 950 bookings of each month get it.", from: "2027-01-01", until: "2027-12-31" },
+    { id: "triphotel", n: "Trip.com hotel codes (HSBC)", card: "red", hotel: 1, save: [[1000, 250], [2500, 300]], title: "HK$250 off a hotel from HK$1,000, HK$300 from HK$2,500",
+      text: "Hotels only, paid with an HSBC card: HK$250 off from HK$1,000 before taxes (code HSBC250H), HK$300 off from HK$2,500 (HSBC300H), for stays until 31 August. New codes come out on Tuesdays at 10:00 until 2 February, and the HK$250 ones are few (200 a week). HeyMax may not pay its miles on a booking with a code.", from: "2027-01-05", until: "2027-02-12" },
+    { id: "broadway", n: "Broadway rewards (HSBC)", card: "easy", later: "RewardCash", save: [[3500, 0.03, 120], [6000, 0.04, 400], [10000, 0.06, 900]], title: "Up to 6% extra RewardCash from HK$3,500",
+      text: "Register in the HSBC Reward+ app before you buy. Broadway purchases of HK$500 or more then earn extra RewardCash: 3% from HK$3,500 in all (at most $120), 4% from HK$6,000 (at most $400), 6% from HK$10,000 (at most $900).", from: "2027-01-01", until: "2027-02-28" },
+    { m: ["klook", "airport express"], n: "Klook codes (HSBC)", card: "red", text: "Klook with an HSBC card, each code once: 20% off the Airport Express, up to HK$100 (HSBC27AEL), HK$120 off a car rental of HK$1,000 or more (HSBC27CAR), HK$40 off an airport transfer of HK$300 or more (HSBC27PT). They open at noon on the 1st and only work in the first week of the month.", from: "2027-01-01", until: "2027-12-31" },
+    { m: ["hk express"], n: "HK Express code (15% off)", card: "red", text: "HK Express with an HSBC card: up to 15% off selected flights with the code HSBC2701, booked on 8, 9 or 10 January.", until: "2027-01-10" },
+    { m: ["hk express"], n: "HK Express monthly code (HSBC)", card: "red", text: "HK Express with an HSBC card: the code HSBCUO27 opens a sale on selected flights on the second Friday of each month.", from: "2027-02-01", until: "2027-12-31" },
     { m: ["hk express"], card: "red", text: "HK Express flights: buy in-flight food for HK$30 or more with the physical Red card and get a free drink.", until: "" },
     { m: ["trip.com", "tripcom"], n: "Trip.com 5% off", card: "hs", text: "Trip.com with the Hang Seng Travel+: 5% off hotels and 1.5% off flights.", until: "2026-12-31" },
     { m: ["expedia", "hotels.com"], n: "Expedia and Hotels.com", card: "hs", text: "Expedia and Hotels.com with the Hang Seng Travel+: up to 8% off hotels with the card's promo code.", until: "2026-12-31" },
@@ -661,6 +675,7 @@
     }
     return hits.sort((x, y) => y.score - x.score).slice(0, 6);
   }
+  const offersAt = (m) => [].concat(m.o || []);
   let offerIdx = null;
   const offerPlace = (q) => {
     if (!offerIdx) {
@@ -677,24 +692,24 @@
     const brand = MERCHANTS.find((m) => m.g && norm(m.n) === q);
     if (brand) q += " " + norm(brand.g);
     const kind = CARDS[cardId] ? CARDS[cardId].kind : "";
-    const here = (p) => !!(place && p.id && p.id === place.o);
+    const here = (p) => !!(place && p.id && offersAt(place).includes(p.id));
     return PROMOS.concat(extra || []).filter((p) => here(p) || (p.m || []).some((k) => q.includes(norm(k))))
       .map((p) => Object.assign({}, p, { onPick: p.card === kind }, here(p) && place.more ? { more: place.more + (p.moreNote && !place.treat ? " " + p.moreNote : "") } : {}));
   }
   // What an offer takes off this bill when it is paid with this card, as a fraction of it (`rate`) and in HK$ (`off`,
   // 0 for two for one). Without an amount the first step counts as met: the answer then says the minimum (`min`).
   // `lead` offers count one card's own total and spending: only the lead Travel+ gets them.
-  function offerOn(place, cardId, payer, date, amt, cfg) {
+  function offerOn(place, cardId, payer, date, amt, cfg, flags) {
     const def = CARDS[cardId];
     if (!place || !def) return null;
     let best = null;
     for (const p of promosFor(place, cardId)) {
-      if (!p.save || !p.onPick || (p.from && date < p.from) || (p.until && date > p.until) || (p.plastic && def.holder !== payer) || (p.lead && cfg && cfg.hsWinter.lead !== cardId)) continue;
+      if (!p.save || !p.onPick || (p.from && date < p.from) || (p.until && date > p.until) || (p.plastic && def.holder !== payer) || (p.hotel && flags && flags.flight) || (p.lead && cfg && cfg.hsWinter.lead !== cardId)) continue;
       let min = 0, off = 0, rate = p.save;
       if (Array.isArray(p.save)) {
         const step = amt > 0 ? p.save.filter((x) => amt >= x[0]).pop() : p.save[0];
         if (!step) continue;
-        min = step[0]; off = step[1]; rate = off / (amt || min);
+        min = step[0]; off = step[2] ? Math.min(step[2], step[1] * (amt || min)) : step[1]; rate = off / (amt || min);
       }
       if (!best || rate > best.rate) best = { rate, off, min, plastic: !!p.plastic, later: p.later || "" };
     }
@@ -706,7 +721,7 @@
     for (const p of PROMOS) {
       if (!p.title || (p.from && date < p.from) || (p.until && date > p.until)) continue;
       if (!Object.keys(CARDS).some((id) => CARDS[id].kind === p.card && (p.plastic ? CARDS[id].holder === payer && cardActive(id, cfg, date) : usableBy(id, payer, cfg, date)))) continue;
-      const names = MERCHANTS.filter((m) => m.o === p.id).map((m) => m.n);
+      const names = MERCHANTS.filter((m) => offersAt(m).includes(p.id)).map((m) => m.n);
       const row = out.find((x) => x.title === p.title && x.until === p.until);
       if (row) row.names.push(...names); else out.push({ title: p.title, until: p.until, names });
     }
@@ -1185,7 +1200,7 @@
     const ids = candidates(payer, catId, cfg, date);
     // The card a past bill was paid with could be used that day, whatever the settings say now (a card back in a phone).
     if (q.hind && !ids.includes(q.hind.card)) ids.push(q.hind.card);
-    const opts = ids.map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount, cfg) }));
+    const opts = ids.map((id) => Object.assign(rateFor(id, catId, ctx), { offer: offerOn(q.place, id, payer, date, amount, cfg, q.flags) }));
     if (!opts.length) return null;
     const worth = (o) => o.net + (o.offer ? o.offer.rate : 0);
     // On a tie, the payer's own card first (two Travel+ cards: each one's caps and Winter months stay with its holder).
@@ -1439,7 +1454,7 @@
         const actual = rateFor(t.card, t.category, { payer: t.payer, date: t.date, amount: Number(t.amount) || 0, flags: t.flags || {}, cfg, st, assumeHs: rec ? rec.assumeHs : false, hsAssumed: rec ? rec.hsAssumed : "", exact: true, fin });
         const amount = Number(t.amount) || 0;
         let loss = 0, flagged = false, best = t.card, why = "";
-        const offer = offerOn(t.merchant, t.card, t.payer, t.date, amount);
+        const offer = offerOn(t.merchant, t.card, t.payer, t.date, amount, null, t.flags);
         if (rec && rec.pick.id !== t.card && rec.pick.id !== "cash" && !offer) {
           best = rec.pick.id;
           if (cat.visaFare && actual.fare != null && rec.pick.fare != null && actual.fare > rec.pick.fare) {

@@ -306,7 +306,7 @@
     if (S.ask.abroad) return "";
     const list = E.offerList(S.who, S.today, S.cfg);
     if (!list.length) return "";
-    return '<details class="why-more offers"><summary>Hang Seng offers to use</summary>' + list.map((g) =>
+    return '<details class="why-more offers"><summary>Offers to use</summary>' + list.map((g) =>
       '<div class="offer"><p class="hint"><b>' + esc(g.title) + "</b>, until " + esc(E.dayLabel(g.until)) + '</p><div class="chips">' +
       g.names.map((n) => '<button type="button" class="chip" data-place="' + esc(n) + '">' + esc(n) + "</button>").join("") + "</div></div>").join("") + "</details>";
   }
@@ -375,7 +375,7 @@
     const v = backOf(o.net, amount);
     const per = amount ? "" : " per HK$100";
     // An offer takes money off the bill itself: that comes first, then what the card gives back.
-    if (o.offer && o.offer.later) return [E.hkd(o.offer.off), "in " + o.offer.later + (amount ? "" : ", from a bill of " + E.hkd(o.offer.min))];
+    if (o.offer && o.offer.later) return [E.hkd(o.offer.off), "in " + o.offer.later + (amount ? (v >= 0.005 ? ", plus " + money(v) + " back" : "") : ", from a bill of " + E.hkd(o.offer.min))];
     if (o.offer) {
       const how = o.offer.plastic ? " with the plastic card" : "";
       return o.offer.off ? [E.hkd(o.offer.off), amount ? "off the bill" + how + ", plus " + money(v) + " back" : "off a bill of " + E.hkd(o.offer.min) + " or more" + how] : ["2 for 1", "buy 1, get 1 free"];
@@ -408,7 +408,7 @@
     if (rec.big) notes.unshift({ t: E.hkd(500) + " or more? Pay with " + cardLabel(rec.big.id) + " instead: about " + money(rec.big.back) + " back on " + E.hkd(500) + " with the Winter promo." + (rec.big.lead ? " " + leadText(rec.big.lead) : ""), hot: true });
     if (rec.lead) notes.unshift({ t: "This bill counts for the Winter promo. " + leadText(rec.lead), hot: true });
     const hasKind = (kind) => Object.keys(E.CARDS).some((id) => E.CARDS[id].kind === kind && E.usableBy(id, S.who, S.cfg, S.today));
-    const promos = E.promosFor(sel.name, p.id, S.extraPromos).filter((x) => (!x.until || x.until >= S.today) && (!x.from || x.from <= S.today));
+    const promos = E.promosFor(sel.name, p.id, S.extraPromos).filter((x) => (!x.until || x.until >= S.today) && (!x.from || x.from <= S.today) && !(x.hotel && askFlags(sel).flight));
     // The offer the card was picked for stands out.
     const promoLine = (x) => '<p class="promo' + (p.offer && x.save && x.onPick ? " hot" : "") + '"><b>' + (x.tip ? "Tip:" : "Offer:") + "</b> " + esc(x.text) + (x.more ? "<br><b>Or:</b> " + esc(x.more) : "") + (x.until ? ' <span class="muted">Until ' + esc(E.dayLabel(x.until)) + ".</span>" : "") + "</p>";
     const usefulPromos = promos.filter((x) => x.tip || !x.card || hasKind(x.card));
@@ -612,7 +612,7 @@
   function tipFor(doc) {
     const st = S.status.state;
     const rec = E.recommend({ payer: doc.payer, date: doc.date, catId: doc.category, amount: doc.amount, flags: doc.flags || {}, place: doc.merchant }, st, S.cfg);
-    if (!rec || E.offerOn(doc.merchant, doc.card, doc.payer, doc.date, doc.amount) || rec.pick.id === doc.card || rec.pick.id === "cash" || ["cash", "fps", "citiplus"].includes(doc.card)) return "";
+    if (!rec || E.offerOn(doc.merchant, doc.card, doc.payer, doc.date, doc.amount, null, doc.flags) || rec.pick.id === doc.card || rec.pick.id === "cash" || ["cash", "fps", "citiplus"].includes(doc.card)) return "";
     const actual = E.rateFor(doc.card, doc.category, { payer: doc.payer, date: doc.date, amount: doc.amount, flags: doc.flags || {}, cfg: S.cfg, st, assumeHs: rec.assumeHs, hsAssumed: rec.hsAssumed });
     const loss = (rec.pick.net - actual.net) * doc.amount;
     if (loss < 5 && rec.mode !== "welcome") return "";
