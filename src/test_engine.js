@@ -738,7 +738,7 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   const keys = (g) => g.map((x) => x.on + ": " + x.items.map((i) => i.key.split("@")[0]).join("+")).join(" | ");
   check("Ends soon: nothing 15 days before", ends("2026-12-16").length, 0);
   const a = ends("2026-12-17");
-  check("Ends soon: one alert per date, 14 days before", a.length + " " + a[0].level + " " + a[0].text, "1 warn Ends on 31 Dec: the Travel+ 5–7%, Travel Guru's extra abroad, 3 offers");
+  check("Ends soon: one alert per date, 14 days before", a.length + " " + a[0].level + " " + a[0].text, "1 warn Ends on 31 Dec: the Travel+ 5–7%, Travel Guru's extra abroad");
   check("Ends soon: the last day says today", /^Ends today: /.test(ends("2026-12-31")[0].text), true);
   check("Ends soon: gone the day after", ends("2027-01-01").some((x) => /5–7%/.test(x.text)), false);
   check("Ends soon: a single offer is named, for information", ends("2027-01-01").map((x) => x.level + " " + x.text).join(" / "), "info Ends on 5 Jan: Trip.com codes (HK$180 off) / info Ends on 10 Jan: HK Express code (15% off)");
@@ -746,7 +746,10 @@ check("match 'AlipayHK*Taobao.com'", top("SALES: AlipayHK*Taobao.com HK"), "Taob
   check("Ends soon: a new end date warns again", ends("2027-12-20", E.deepMerge(cfg, { seenEnds: a[0].ids, travelPlus: { promoEnd: "2027-12-31" } })).some((x) => /5–7%/.test(x.text)), true);
   check("Ends soon: only what these two use", /Guru/.test(ends("2026-12-17", E.deepMerge(cfg, { travelGuru: { a: "" } }))[0].text), false);
   check("Ends soon: Red Hot early enough to register again", ends("2027-11-17").map((x) => x.text).join() + " / " + ends("2027-11-15").length, "Ends on 31 Dec: Red Hot Rewards 5X / 0");
-  check("Monthly check: everything that ends within 45 days", keys(E.endsSoon("2027-01-20", null, 45)) + " | " + keys(E.endsSoon("2026-12-23", null, 45)), "2027-02-12: offers | 2027-02-28: winter+offers | 2026-12-31: hs5+guru+offers | 2027-01-05: offers | 2027-01-10: offers");
+  check("Monthly check: everything that ends within 45 days", keys(E.endsSoon("2027-01-20", null, 45)) + " | " + keys(E.endsSoon("2026-12-23", null, 45)), "2027-02-12: offers | 2027-02-28: winter+offers | 2026-12-31: hs5+guru | 2027-01-05: offers | 2027-01-10: offers");
+  // Check of 1 Jan 2027: the Starbucks airport offer renewed to 30 Jun 2027; Trip.com 5% and Expedia ended (McDonald's goes on, no end date).
+  check("Offers: Starbucks at the airport renewed to 30 Jun 2027", (E.PROMOS.find((p) => p.n === "Starbucks at the airport") || {}).until, "2027-06-30");
+  check("Offers: the ones that ended on 31 Dec 2026 are gone", E.PROMOS.filter((p) => p.until === "2026-12-31").length, 0);
   check("Every offer with an end date has a name for the list", E.PROMOS.filter((p) => p.until && !p.n && !p.title).length, 0);
 }
 

@@ -177,6 +177,8 @@ adjust a test for every change.
    (`cards.hs_a.suppCard`, `cards.hs_b.suppCard`, ticked in Cards and settings): the advice then weighs both cards for
    that payer, and a welcome window that pushes all spending takes the HK$6,000 month as reached for its own card only.
 6. **Hong Kong Tramways**: HK$2.30 with a Visa card, HK$3.30 otherwise (`CATS.tram`).
+   To watch (1 Jan 2027): the tram company's fares page shows HK$3.30 and lists Visa among the cards, but no Visa fare;
+   look for the Visa discount's own page and its end date before changing anything.
 7. **Taobao through AlipayHK**: Taobao's fee when a card pays (1.5%, 1.3% for Hang Seng cards), 1% from the
    AlipayHK balance (`CATS.taobao`). Pinduoduo through AlipayHK: no fee known (`wallet_buy`).
 8. **Rently**: 8,400 Max Miles a month for the first 12 payments, then 5,250; FPS by the 12th (`rently`). The
@@ -189,7 +191,8 @@ adjust a test for every change.
     (`[3500, 0.03, 120]`), and `o` a list of ids; `more` on a place is the other offer to choose there (a set menu);
     `title` lists it under "Offers to use". Read on 22 Dec 2026: Taste Gourmet Group
     (hangseng.com/cms/emkt/pmo/grp04/p97/eng/index.html, until 30 Apr 2027), Trip.com codes
-    (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html, until 5 Jan), two for one at hotels and WeChat Pay HK (Hang Seng
+    (hangseng.com/cms/emkt/pmo/grp04/p81/eng/index.html, until 5 Jan), Starbucks at the airport (Hang Seng's vs_starbucks.pdf,
+    renewed 1 Jan to 30 Jun 2027, read on 1 Jan 2027), two for one at hotels and WeChat Pay HK (Hang Seng
     app, until 28 Feb). The hotel and WeChat Pay HK offers were read from the app's summary, not from their full terms.
     Tax payment rewards (hangseng.com/cms/emkt/pmo/grp05/p65/eng/index.html, until 31 Mar 2027, registration needed): `later`
     because they are credited, `lead` because one card's own total counts. They come back every year around 25 November.
@@ -200,6 +203,8 @@ adjust a test for every change.
     about every two months), Broadway (until 28 Feb, registration needed). Left out, since another card pays more there:
     Winter rewards (3% more at restaurants, at most $150, once HK$15,000 is spent), mainland China (3% more at
     restaurants; on 1 Jan 2027 the page still showed the terms of July to December 2026), tax (from HK$30,000), Mannings, SOGO.
+    Ended on 31 Dec 2026 and removed on 1 Jan 2027 (no new period found): Trip.com 5% off and Expedia and
+    Hotels.com with the Travel+.
     Left out on purpose, read again on 1 Jan 2027: the insurance rewards ($50 from HK$10,000 of premiums), the bill
     payment rewards (0.4% more from HK$1,500 a month paid in Hang Seng e-Banking), spending instalments (a monthly fee).
 11. **Flight agencies that charge by card network** (Mytrip, Gotogate, BudgetAir, Flightnetwork, eDreams, Opodo,
@@ -217,8 +222,11 @@ adjust a test for every change.
 13. **HSBC Travel Guru** (redhotoffers.hsbc.com.hk, Travel Guru): extra RewardCash in shops abroad (GO 3%, GING 4%,
     GURU 6%; caps $500, $1,200, $2,200) once HK$8,000 is spent within 3 consecutive months; offer period to
     `travelGuruEnd` (31 Dec 2026; the page says nothing on 2027, read again on 1 Jan 2027). Members per person in `config/main.travelGuru`.
+    To watch (1 Jan 2027): the offer page and its spending terms (last updated 1 Apr 2026) still end on 31 Dec 2026, with
+    nothing on 2027. The extra stops by itself; move `travelGuruEnd` only once HSBC publishes a new period.
 14. **PayMe top-ups** (payme.hsbc.com.hk): free with an HSBC credit card, up to HK$5,000 a month; other cards pay
-    PayMe 1.2%, up to HK$1,000 a month (`CATS.payme`). Like every top-up, they never count toward a welcome offer.
+    PayMe 1.2%, up to HK$1,000 a month (`CATS.payme`). To watch (1 Jan 2027): PayMe's fee schedule confirms free with
+    HSBC cards and 1.2% for others, but gives no monthly limits; check them in the app or PayMe's FAQ. Like every top-up, they never count toward a welcome offer.
 15. **Hang Seng Winter Spending Rewards** (hangseng.com/cms/emkt/pmo/grp05/p52/eng/index.html, until 28 Feb 2027):
     single bills of HK$500+ from each card's registration day (`hsWinter.regOn`); per calendar month HK$6,000 pays $100
     and HK$12,000 $400, plus $200 for HK$6,000 of local dining or online (at most $600 a month); HK$60,000 over the
